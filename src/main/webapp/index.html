@@ -1,0 +1,107 @@
+﻿﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>峤丞板材库存管理系统</title>
+    <link rel="stylesheet" href="css/guanli.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/main.css">
+    <!-- Select2 CSS -->
+    <link rel="stylesheet" href="assets/css/select2.min.css">
+    <link rel="stylesheet" href="assets/css/select2-bootstrap-5-theme.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+  <style type="text/css">
+
+/* 在你的 main.css 或内联样式中添加 */
+#iframeid {
+    width: 100%;
+    height: 100%;
+    border: none;
+    overflow: hidden; /* 禁止 iframe 自身显示滚动条 */
+}
+</style>
+</head>
+
+<body>
+    <div class="frame-header">
+        <div class="hamburger" id="hamburger">
+            <i class="fas fa-bars"></i>
+        </div>
+        <h1>峤丞板材库存管理系统</h1>
+        <div class="admin-info">
+            <span>管理员：<span id="adminName">张经理</span></span>
+            <div class="user-avatar" id="userAvatar">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+        
+        <!-- 修复：确保下拉菜单在header内 -->
+        <div class="user-dropdown" id="userDropdown">
+            <a href="#" class="dropdown-item">
+                <i class="fas fa-user"></i> 个人资料
+            </a>
+            <a href="#" class="dropdown-item">
+                <i class="fas fa-cog"></i> 修改密码
+            </a>
+            <div class="dropdown-divider"></div>
+            <a href="#" class="dropdown-item" id="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> 注销登录
+            </a>
+        </div>
+    </div>
+
+    <div class="frame-body">
+        <div class="frame-side" id="sideMenu">
+            <ul class="frame-ul">
+                <li><a href="main/test.html" target="main">首页</a></li>
+                <li><a href="main/bancai.html" target="main">板材查询</a></li>
+                <li><a href="main/tianjia.html" target="main">订单板材录入</a></li>
+                <li><a href="main/shengchan.html" target="main">生产消耗管理</a></li>
+                <li><a href="main/Guanli.html" target="main">人员管理</a></li>
+            </ul>
+        </div>
+        <div class="frame-main">
+            <iframe id="iframeid" name="main" src="main/test.html"></iframe>
+        </div>
+    </div>
+<custom-form-modal></custom-form-modal>
+    <script src="./js/jquery-3.2.1.min.js"></script>
+    <script src="js/main2.js"></script>
+    <!-- Select2 JS -->
+    <script src="assets/js/select2.min.js"></script>
+    <script src="assets/js/select2-zh-CN.js"></script>
+    <script src="components/custom-form-modal/custom-form-modal.js" type="module"></script>
+    <script type="module">
+// 共享的DataManager类
+  import { DataManager } from './data/DataManager.js?';
+  
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      // 创建实例并挂载到window
+      window.dataManager = new DataManager(window.location.origin);
+      
+      // 初始化数据
+      await window.dataManager.fetchAll();
+      console.log('Data Manager initialized successfully');
+      
+      // 设置iframe通信
+      const iframe = document.getElementById('iframeid');
+      iframe.onload = () => {
+        // 通知iframe数据已准备好
+        iframe.contentWindow.postMessage('DataManagerReady', '*');
+      };
+      
+      // 如果iframe已经加载，立即发送消息
+      if (iframe.contentDocument.readyState === 'complete') {
+        iframe.contentWindow.postMessage('DataManagerReady', '*');
+      }
+    } catch (error) {
+      console.error('Failed to initialize DataManager:', error);
+    }
+  });
+</script>
+</body>
+</html>

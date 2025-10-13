@@ -1,0 +1,57 @@
+/* ������������ʽ������ */
+.select2-container {
+    width: 100% !important;
+}
+
+.select2-selection {
+    border-radius: 4px !important;
+    height: 38px !important;
+    padding: 6px 12px !important;
+}
+
+.select2-selection__arrow {
+    height: 36px !important;
+}
+
+/* ��������ʽ */
+.select2-search__field {
+    height: 30px !important;
+}
+
+/* ����ѡ���� */
+.select2-results__option--highlighted {
+    background-color: #337ab7 !important;
+    color: white !important;
+}
+
+/* ������ť�� */
+.btn-group-actions {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+}
+
+/* �����Ϣ��Ƭ */
+.bancai-card {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background-color: #f9f9f9;
+}
+
+.bancai-card h5 {
+    margin-top: 0;
+    color: #337ab7;
+}
+
+/* ��Ӧʽ���� */
+@media (max-width: 768px) {
+    .col-md-8, .col-md-4 {
+        width: 100%;
+    }
+    
+    .btn-action {
+        margin-bottom: 10px;
+    }
+}

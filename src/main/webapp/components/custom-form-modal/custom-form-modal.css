@@ -1,0 +1,385 @@
+/* 自定义表单弹窗样式 */
+.custom-form-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.custom-form-modal {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  max-width: 600px;
+  width: 90%;
+  max-height: 80vh;
+  overflow: hidden;
+  transform: scale(0.8);
+  transition: transform 0.3s ease;
+}
+
+/* 弹窗头部 */
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e9ecef;
+  background-color: #f8f9fa;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.btn-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #666;
+  cursor: pointer;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.btn-close:hover {
+  background-color: #e9ecef;
+  color: #333;
+}
+
+/* 表单内容区域 */
+.form-content {
+  padding: 20px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.form-container {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.form-container tr {
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.form-container tr:last-child {
+  border-bottom: none;
+}
+
+.form-container td {
+  padding: 12px 8px;
+  vertical-align: middle;
+}
+
+/* 表单标签 */
+.form-label {
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 0;
+  display: block;
+  min-width: 80px;
+}
+
+.form-label::after {
+  content: "：";
+  margin-left: 2px;
+}
+
+/* 输入框通用样式 */
+.form-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.form-input:disabled {
+  background-color: #f8f9fa;
+  color: #6c757d;
+  cursor: not-allowed;
+}
+
+/* 文本域 */
+.form-input-textarea {
+  resize: vertical;
+  min-height: 60px;
+  font-family: inherit;
+}
+
+/* 数字输入框 */
+.form-input-number {
+  text-align: right;
+}
+
+/* 复选框和单选框 */
+.form-input[type="checkbox"],
+.form-input[type="radio"] {
+  width: auto;
+  margin-right: 8px;
+}
+
+/* 选择框 */
+.form-input select {
+  cursor: pointer;
+}
+
+.form-input[multiple] {
+  min-height: 80px;
+}
+
+/* 文件输入框 */
+.form-input[type="file"] {
+  padding: 6px;
+}
+
+/* 单选按钮组 */
+.form-input div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.form-input div label {
+  display: flex;
+  align-items: center;
+  font-weight: normal;
+  margin: 0;
+  cursor: pointer;
+}
+
+.form-input div input[type="radio"] {
+  margin-right: 4px;
+  margin-left: 0;
+}
+
+/* 按钮单元格 */
+.button-cell {
+  width: 80px;
+  text-align: center;
+}
+
+.form-button {
+  padding: 6px 12px;
+  background-color: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.form-button:hover {
+  background-color: #5a6268;
+}
+
+/* 弹窗底部 */
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid #e9ecef;
+  background-color: #f8f9fa;
+}
+
+.btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 80px;
+}
+
+.btn-cancel {
+  background-color: #6c757d;
+  color: white;
+}
+
+.btn-cancel:hover {
+  background-color: #5a6268;
+}
+
+.btn-submit {
+  background-color: #007bff;
+  color: white;
+}
+
+.btn-submit:hover {
+  background-color: #0056b3;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .custom-form-modal {
+    width: 95%;
+    margin: 10px;
+  }
+  
+  .modal-header,
+  .form-content,
+  .modal-footer {
+    padding: 12px 16px;
+  }
+  
+  .form-container td {
+    padding: 8px 4px;
+  }
+  
+  .form-label {
+    min-width: 60px;
+    font-size: 13px;
+  }
+  
+  .form-input {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .custom-form-modal {
+    width: 100%;
+    height: 100%;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+  
+  .form-content {
+    max-height: calc(100vh - 120px);
+  }
+  
+  .modal-footer {
+    flex-direction: column;
+  }
+  
+  .btn {
+    width: 100%;
+  }
+}
+
+/* 动画效果 */
+.custom-form-modal-overlay[style*="display: flex"] {
+  animation: fadeIn 0.3s ease;
+}
+
+.custom-form-modal-overlay[style*="opacity: 1"] .custom-form-modal {
+  animation: scaleIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* 表单验证错误样式 */
+.form-input.error {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.25);
+}
+
+.error-message {
+  color: #dc3545;
+  font-size: 12px;
+  margin-top: 4px;
+  display: block;
+}
+
+/* 必填字段标识 */
+.form-label[data-required="true"]::before {
+  content: "*";
+  color: #dc3545;
+  margin-right: 2px;
+}
+
+/* 加载状态 */
+.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.loading .btn-submit::after {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  border: 2px solid transparent;
+  border-top: 2px solid currentColor;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+
+
+
+
+/* 确保Select2下拉框在模态框中正确显示 */
+.select2-container--bootstrap.select2-container--open {
+  z-index: 99999 !important;
+}
+
+/* 修复边框和宽度问题 */
+.select2-container .selection .select2-selection {
+  border: 1px solid #ced4da !important;
+  border-radius: 0.25rem !important;
+  padding: 0.375rem 0.75rem !important;
+  height: auto !important;
+}
+

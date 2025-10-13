@@ -1,0 +1,58 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "__internalFromSnippet": true,
+            "type": "javadbg",
+            "name": "Jar Application",
+            "request": "launch",
+            "withProfiling": false,
+            "withCoverage": false,
+            "jar": {
+                "path": "${workspaceRoot}/path/to/demo.jar"
+            }
+        },
+        {
+            "withProfiling": false,
+            "killPrevSession": false,
+            "request": "launch",
+            "temporary": false,
+            "withCoverage": false,
+            "maven": {
+                "options": [],
+                "profiles": [],
+                "skipTests": false,
+                "workOffline": false,
+                "goals": [
+                    "install"
+                ]
+            },
+            "name": "Maven",
+            "__internal_id": "de57422e-ee01-4a5d-9599-934c4cbf89c3",
+            "projectRootPath": "${workspaceRoot}",
+            "type": "javadbg",
+            "env": {},
+            "verbose": false
+        },
+        {
+            "withProfiling": true,
+            "killPrevSession": false,
+            "request": "launch",
+            "temporary": true,
+            "mainClass": {
+                "args": [],
+                "name": "com.kucun.KuCunApplication",
+                "sourcePath": "${workspaceFolder}/src/main/java/com/kucun/KuCunApplication.java",
+                "skipBuild": true
+            },
+            "projectRootPath": "d:\\myeclipse\\add\\KuCun2",
+            "type": "javadbg",
+            "env": {},
+            "revision": 0,
+            "verbose": false,
+            "withCoverage": true,
+            "name": "KuCunApplication",
+            "__internal_id": "1a5f4d74-f41d-4d3e-ba05-4b417b1659ec"
+        }
+    ]
+}

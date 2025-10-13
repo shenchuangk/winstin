@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>板材数据管理</title>
+    
+    <link href="../js/bootstrap-5.3.0-alpha1-dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../components/custom-form-modal/custom-form-modal.css" rel="stylesheet">
+    <script src="../sweetalert2/sweetalert2@11.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f8f9fa;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        .container {
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        /* 头部搜索区域 */
+        .header {
+            flex-shrink: 0;
+            margin-bottom: 20px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .search-input {
+            flex: 1;
+            height: 40px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 0 15px;
+            font-size: 14px;
+        }
+        
+        .search-btn {
+            width: 100px;
+            height: 40px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .search-btn:hover {
+            background-color: #0056b3;
+        }
+        
+        /* 表格容器 */
+        .table-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #fff;
+            min-height: 300px;
+        }
+        
+        .table-header {
+            display: flex;
+            background-color: #f0f8ff;
+            border-bottom: 2px solid #ddd;
+            flex-shrink: 0;
+        }
+        
+        .table-body {
+            flex: 1;
+            height: 0;
+            overflow-y: auto;
+        }
+        
+        .th, .td {
+            padding: 12px 8px;
+            text-align: center;
+            font-size: 14px;
+            min-width: 0;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .th {
+            font-weight: 600;
+            position: relative;
+        }
+        
+        .th:hover {
+            background-color: #e3f2fd;
+        }
+        
+        .sort-indicator {
+            margin-left: 5px;
+            font-size: 12px;
+            color: #007bff;
+        }
+        
+        .tr {
+            display: flex;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        /* 列宽设置 */
+        .th:nth-child(1), .td:nth-child(1) { width: 15%; } /* 材质 */
+        .th:nth-child(2), .td:nth-child(2) { width: 15%; } /* 木皮1 */
+        .th:nth-child(3), .td:nth-child(3) { width: 15%; } /* 木皮2 */
+        .th:nth-child(4), .td:nth-child(4) { width: 10%; } /* 厚度 */
+        .th:nth-child(5), .td:nth-child(5) { width: 10%; } /* 库存 */
+        .th:nth-child(6), .td:nth-child(6) { width: 35%; } /* 操作 */
+        
+        .actions {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            height: 32px;
+            line-height: 32px;
+            font-size: 12px;
+            padding: 0 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            background-color: #e0a800;
+        }
+        
+        .empty-tip {
+            padding: 40px;
+            text-align: center;
+            color: #6c757d;
+            font-size: 14px;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .th, .td {
+                padding: 8px 4px;
+                font-size: 12px;
+            }
+            
+            .search-input {
+                height: 36px;
+                font-size: 13px;
+            }
+            
+            .search-btn {
+                height: 36px;
+                width: 80px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="mb-3">板材数据管理</h1>
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索板材..." />
+                <button class="search-btn" id="searchBtn">搜索</button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-header">
+                <div class="th" data-column="caizhi">
+                    材质
+                    <span class="sort-indicator" id="sort-caizhi"></span>
+                </div>
+                <div class="th" data-column="mupi1">
+                    木皮1
+                    <span class="sort-indicator" id="sort-mupi1"></span>
+                </div>
+                <div class="th" data-column="mupi2">
+                    木皮2
+                    <span class="sort-indicator" id="sort-mupi2"></span>
+                </div>
+                <div class="th" data-column="houdu">
+                    厚度
+                    <span class="sort-indicator" id="sort-houdu"></span>
+                </div>
+                <div class="th" data-column="stock">
+                    库存
+                    <span class="sort-indicator" id="sort-stock"></span>
+                </div>
+                <div class="th">操作</div>
+            </div>
+            
+            <div class="table-body" id="tableBody">
+                <!-- 数据将通过JavaScript动态加载 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 自定义表单模态框 -->
+    <div id="customFormModal"></div>
+
+
+
+<!-- 原有的Bootstrap模态框已被自定义弹窗组件替代 -->
+<!-- 详情模态框 -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">板材详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5>基本信息</h5>
+                        <table class="table table-bordered">
+                            <tr>
+                                <th>ID</th>
+                                <td id="detailId"></td>
+                            </tr>
+                            <tr>
+                                <th>材质</th>
+                                <td id="detailCaizhi"></td>
+                            </tr>
+                            <tr>
+                                <th>木皮1</th>
+                                <td id="detailMupi1"></td>
+                            </tr>
+                            <tr>
+                                <th>木皮2</th>
+                                <td id="detailMupi2"></td>
+                            </tr>
+                            <tr>
+                                <th>厚度</th>
+                                <td id="detailHoudu"></td>
+                            </tr>
+                            <tr>
+                                <th>库存</th>
+                                <td id="detailStock"></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0" id="currentViewTitle">相关订单</h5>
+                        <button class="btn btn-sm" id="toggleViewBtn">
+                            查看相关产品
+                        </button>
+                    </div>
+                    
+					<!-- 订单视图 -->
+					<div id="orderView" class="view-container">
+					    <table class="table table-striped">
+					        <thead>
+					            <tr>
+					                <th>订单号</th>
+					                <th>下单日期</th>
+					                <th>产品列表</th>
+					                <th>订购数量</th>
+					            </tr>
+					        </thead>
+					        <tbody>
+					            <!-- 订单数据将通过JS填充 -->
+					        </tbody>
+					    </table>
+					</div>
+
+					    
+					    <!-- 产品视图 -->
+					    <div id="productView" class="view-container" style="display:none;">
+					        <table class="table table-striped">
+					            <thead>
+					                <tr>
+					                    <th>产品编号</th>
+					                    <th>使用组件</th>
+					                </tr>
+					            </thead>
+					            <tbody>
+					                <!-- 产品数据将通过JS填充 -->
+					            </tbody>
+					        </table>
+					    </div>
+					</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+    <!-- JS 依赖 -->
+     <script src="../js/jquery-3.2.1.min.js"></script>
+<!-- 在body底部添加Select2 JS -->
+
+<script src="../js/bootstrap-5.3.0-alpha1-dist/js/bootstrap.bundle.min.js"></script>
+
+
+   <script src="../assets/js/select2.min.js"></script>
+
+
+<script type="module" src="../js/bancai.js"></script>
+</body>
+</html>

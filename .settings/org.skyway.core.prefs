@@ -1,0 +1,6 @@
+#org.skyway.core settings
+#Fri Jun 20 09:16:14 CST 2025
+hide.dsl=false
+initialized=true
+models.folder.name=.springDSL
+version=11.0.1.me201805280638

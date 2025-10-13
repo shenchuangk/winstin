@@ -1,0 +1,481 @@
+# 数据结构
+
+  项目mysql数据结构为-- phpMyAdmin SQL Dump
+-- version 4.8.5
+-- https://www.phpmyadmin.net/
+--
+-- 主机： sql.m762.vhostgo.com
+-- 生成日期： 2025-09-11 15:38:08
+-- 服务器版本： 5.6.51
+-- PHP 版本： 7.2.7
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+SET AUTOCOMMIT = 0;
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- 数据库： `winstin`
+--
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `bancai`
+--
+
+CREATE TABLE `bancai` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `houdu` double DEFAULT NULL,
+  `caizhi_id` int(11) DEFAULT NULL,
+  `kucun_id` int(11) DEFAULT NULL,
+  `mupi1_id` int(11) DEFAULT NULL,
+  `mupi2_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `caizhi`
+--
+
+CREATE TABLE `caizhi` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `name` varchar(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `chanpin`
+--
+
+CREATE TABLE `chanpin` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `bianhao` varchar(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `chanpin_zujian`
+--
+
+CREATE TABLE `chanpin_zujian` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `one_howmany` double DEFAULT NULL,
+  `zujianshu` double DEFAULT NULL,
+  `bancai_id` int(11) DEFAULT NULL,
+  `chanpin_id` int(11) DEFAULT NULL,
+  `zujian_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `dingdan`
+--
+
+CREATE TABLE `dingdan` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `jiaohuo` datetime DEFAULT NULL,
+  `number` varchar(255) DEFAULT NULL,
+  `xiadan` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `dingdan_bancai`
+--
+
+CREATE TABLE `dingdan_bancai` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `shuliang` int(11) DEFAULT NULL,
+  `bancai_id` int(11) DEFAULT NULL,
+  `chanpin_id` int(11) DEFAULT NULL,
+  `dingdan_id` int(11) DEFAULT NULL,
+  `zujian_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `dingdan_chanpin`
+--
+
+CREATE TABLE `dingdan_chanpin` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `shuliang` int(11) DEFAULT NULL,
+  `chanpin_id` int(11) DEFAULT NULL,
+  `dingdan_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `jinhuo`
+--
+
+CREATE TABLE `jinhuo` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `date` datetime DEFAULT NULL,
+  `shuliang` int(11) DEFAULT NULL,
+  `text` varchar(255) DEFAULT NULL,
+  `the_type_of_operation` int(11) DEFAULT NULL,
+  `dingdan_bancai_id` int(11) DEFAULT NULL,
+  `user_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `kucun`
+--
+
+CREATE TABLE `kucun` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `shuliang` int(11) DEFAULT NULL,
+  `bancai_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `mupi`
+--
+
+CREATE TABLE `mupi` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `name` varchar(255) DEFAULT NULL,
+  `you` bit(1) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `user`
+--
+
+CREATE TABLE `user` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `andy` varchar(255) NOT NULL,
+  `incumbency` int(11) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `pass` varchar(255) NOT NULL,
+  `role` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `wechat_user`
+--
+
+CREATE TABLE `wechat_user` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `avatar_url` varchar(255) DEFAULT NULL,
+  `create_time` datetime NOT NULL,
+  `nickname` varchar(255) DEFAULT NULL,
+  `openid` varchar(255) NOT NULL,
+  `phone_number` varchar(255) DEFAULT NULL,
+  `session_key` varchar(255) DEFAULT NULL,
+  `status` int(11) DEFAULT NULL,
+  `user_id` int(20) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- --------------------------------------------------------
+
+--
+-- 表的结构 `zujian`
+--
+
+CREATE TABLE `zujian` (
+  `id` int(11) NOT NULL,
+  `deleted` tinyint(1) DEFAULT '0',
+  `deleted_at` datetime DEFAULT NULL,
+  `last_updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `name` varchar(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+--
+-- 转储表的索引
+--
+
+--
+-- 表的索引 `bancai`
+--
+ALTER TABLE `bancai`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `FKaqqiwbo1buldyylxfd10t6s9i` (`caizhi_id`),
+  ADD KEY `FKhho2rndsbrfcuoxh2v5ckpita` (`kucun_id`),
+  ADD KEY `FKgtpa2iv2jjkpn6p1nupuf48ox` (`mupi1_id`),
+  ADD KEY `FKdvk13swyjj5lq6tbj5hghw1we` (`mupi2_id`);
+
+--
+-- 表的索引 `caizhi`
+--
+ALTER TABLE `caizhi`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `UK46crvqr6m8o69hxu1fu3ctmeb` (`name`);
+
+--
+-- 表的索引 `chanpin`
+--
+ALTER TABLE `chanpin`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `UK6p18raa21f5nawnh7dmxy0f0k` (`bianhao`);
+
+--
+-- 表的索引 `chanpin_zujian`
+--
+ALTER TABLE `chanpin_zujian`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `FKjt74g1bjy5lnga2o8xw5132ox` (`bancai_id`),
+  ADD KEY `FKqngnl03a9s8phk062o30cljy` (`chanpin_id`),
+  ADD KEY `FKgxbe3qiv95l9u9njm6v9vv5n6` (`zujian_id`);
+
+--
+-- 表的索引 `dingdan`
+--
+ALTER TABLE `dingdan`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `UKl8nwl8iqj6auj1gb2t5fdaq0v` (`number`);
+
+--
+-- 表的索引 `dingdan_bancai`
+--
+ALTER TABLE `dingdan_bancai`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `FKlgqich8uvb1awk3109pxqmx5v` (`bancai_id`),
+  ADD KEY `FK1pg8lh7gtykip0t05f9mk14ys` (`chanpin_id`),
+  ADD KEY `FK9vsra9m3j8dcj4eci750llh62` (`dingdan_id`),
+  ADD KEY `FKkj9ko6sx8f5drnlqbivovgg3d` (`zujian_id`);
+
+--
+-- 表的索引 `dingdan_chanpin`
+--
+ALTER TABLE `dingdan_chanpin`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `FK54x70yfucrdc76kqmutvf4fgj` (`chanpin_id`),
+  ADD KEY `FKsj1dcqlcg8jjx5xevfbrvr0me` (`dingdan_id`);
+
+--
+-- 表的索引 `jinhuo`
+--
+ALTER TABLE `jinhuo`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `FKeyk51dk8uw0ykh665tpbkyx8f` (`dingdan_bancai_id`),
+  ADD KEY `FKmdwa2a1qj1ln6mepmop8896r8` (`user_id`);
+
+--
+-- 表的索引 `kucun`
+--
+ALTER TABLE `kucun`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `UK5dbsvfo4b6xk8is5lo6d4lucl` (`bancai_id`);
+
+--
+-- 表的索引 `mupi`
+--
+ALTER TABLE `mupi`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- 表的索引 `user`
+--
+ALTER TABLE `user`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- 表的索引 `wechat_user`
+--
+ALTER TABLE `wechat_user`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `UK_kjbpuy6m988ge98tbn765ho08` (`openid`),
+  ADD UNIQUE KEY `UK_4lovtxwijxu13sj2g0khuxq04` (`user_id`);
+
+--
+-- 表的索引 `zujian`
+--
+ALTER TABLE `zujian`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- 在导出的表使用AUTO_INCREMENT
+--
+
+--
+-- 使用表AUTO_INCREMENT `bancai`
+--
+ALTER TABLE `bancai`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=60;
+
+--
+-- 使用表AUTO_INCREMENT `caizhi`
+--
+ALTER TABLE `caizhi`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- 使用表AUTO_INCREMENT `chanpin`
+--
+ALTER TABLE `chanpin`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
+
+--
+-- 使用表AUTO_INCREMENT `chanpin_zujian`
+--
+ALTER TABLE `chanpin_zujian`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+
+--
+-- 使用表AUTO_INCREMENT `dingdan`
+--
+ALTER TABLE `dingdan`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=46;
+
+--
+-- 使用表AUTO_INCREMENT `dingdan_bancai`
+--
+ALTER TABLE `dingdan_bancai`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=60;
+
+--
+-- 使用表AUTO_INCREMENT `dingdan_chanpin`
+--
+ALTER TABLE `dingdan_chanpin`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=41;
+
+--
+-- 使用表AUTO_INCREMENT `jinhuo`
+--
+ALTER TABLE `jinhuo`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=97;
+
+--
+-- 使用表AUTO_INCREMENT `kucun`
+--
+ALTER TABLE `kucun`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=77;
+
+--
+-- 使用表AUTO_INCREMENT `mupi`
+--
+ALTER TABLE `mupi`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+
+--
+-- 使用表AUTO_INCREMENT `user`
+--
+ALTER TABLE `user`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- 使用表AUTO_INCREMENT `wechat_user`
+--
+ALTER TABLE `wechat_user`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- 使用表AUTO_INCREMENT `zujian`
+--
+ALTER TABLE `zujian`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- 限制导出的表
+--
+
+--
+-- 限制表 `bancai`
+--
+ALTER TABLE `bancai`
+  ADD CONSTRAINT `FKaqqiwbo1buldyylxfd10t6s9i` FOREIGN KEY (`caizhi_id`) REFERENCES `caizhi` (`id`),
+  ADD CONSTRAINT `FKdvk13swyjj5lq6tbj5hghw1we` FOREIGN KEY (`mupi2_id`) REFERENCES `mupi` (`id`),
+  ADD CONSTRAINT `FKgtpa2iv2jjkpn6p1nupuf48ox` FOREIGN KEY (`mupi1_id`) REFERENCES `mupi` (`id`),
+  ADD CONSTRAINT `FKhho2rndsbrfcuoxh2v5ckpita` FOREIGN KEY (`kucun_id`) REFERENCES `kucun` (`id`);
+
+--
+-- 限制表 `chanpin_zujian`
+--
+ALTER TABLE `chanpin_zujian`
+  ADD CONSTRAINT `FKgxbe3qiv95l9u9njm6v9vv5n6` FOREIGN KEY (`zujian_id`) REFERENCES `zujian` (`id`),
+  ADD CONSTRAINT `FKjt74g1bjy5lnga2o8xw5132ox` FOREIGN KEY (`bancai_id`) REFERENCES `bancai` (`id`),
+  ADD CONSTRAINT `FKqngnl03a9s8phk062o30cljy` FOREIGN KEY (`chanpin_id`) REFERENCES `chanpin` (`id`);
+
+--
+-- 限制表 `dingdan_bancai`
+--
+ALTER TABLE `dingdan_bancai`
+  ADD CONSTRAINT `FK1pg8lh7gtykip0t05f9mk14ys` FOREIGN KEY (`chanpin_id`) REFERENCES `chanpin` (`id`),
+  ADD CONSTRAINT `FK9vsra9m3j8dcj4eci750llh62` FOREIGN KEY (`dingdan_id`) REFERENCES `dingdan` (`id`),
+  ADD CONSTRAINT `FKkj9ko6sx8f5drnlqbivovgg3d` FOREIGN KEY (`zujian_id`) REFERENCES `zujian` (`id`),
+  ADD CONSTRAINT `FKlgqich8uvb1awk3109pxqmx5v` FOREIGN KEY (`bancai_id`) REFERENCES `bancai` (`id`);
+
+--
+-- 限制表 `dingdan_chanpin`
+--
+ALTER TABLE `dingdan_chanpin`
+  ADD CONSTRAINT `FK54x70yfucrdc76kqmutvf4fgj` FOREIGN KEY (`chanpin_id`) REFERENCES `chanpin` (`id`),
+  ADD CONSTRAINT `FKsj1dcqlcg8jjx5xevfbrvr0me` FOREIGN KEY (`dingdan_id`) REFERENCES `dingdan` (`id`);
+
+--
+-- 限制表 `jinhuo`
+--
+ALTER TABLE `jinhuo`
+  ADD CONSTRAINT `FKeyk51dk8uw0ykh665tpbkyx8f` FOREIGN KEY (`dingdan_bancai_id`) REFERENCES `dingdan_bancai` (`id`),
+  ADD CONSTRAINT `FKmdwa2a1qj1ln6mepmop8896r8` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`);
+
+--
+-- 限制表 `kucun`
+--
+ALTER TABLE `kucun`
+  ADD CONSTRAINT `FK49m3supvamn3l93c5amcu3vlg` FOREIGN KEY (`bancai_id`) REFERENCES `bancai` (`id`);
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
