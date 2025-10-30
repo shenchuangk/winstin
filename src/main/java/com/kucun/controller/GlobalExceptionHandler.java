@@ -2,27 +2,27 @@
 package com.kucun.controller;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.ui.Model;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.NoHandlerFoundException;
+
+import com.kucun.entity.Information;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
-    public String handleException(Exception ex, Model model) {
-        model.addAttribute("status", HttpStatus.INTERNAL_SERVER_ERROR.value());
-        model.addAttribute("error", "服务器内部错误");
-        model.addAttribute("message", ex.getMessage());
-        return "error";  // 返回视图名称
+    public ResponseEntity<Information> handleException(Exception ex) {
+        // 对于REST控制器，返回JSON格式的错误信息而不是视图
+        Information errorInfo = Information.NewFail("服务器内部错误: " + ex.getMessage());
+        return new ResponseEntity<>(errorInfo, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @ExceptionHandler(NoHandlerFoundException.class)
-    public String handleNotFound(NoHandlerFoundException ex, Model model) {
-        model.addAttribute("status", HttpStatus.NOT_FOUND.value());
-        model.addAttribute("error", "资源未找到");
-        model.addAttribute("path", ex.getRequestURL());
-        return "error";
+    public ResponseEntity<Information> handleNotFound(NoHandlerFoundException ex) {
+        // 对于REST控制器，返回JSON格式的404错误信息
+        Information errorInfo = Information.NewFail("资源未找到: " + ex.getRequestURL());
+        return new ResponseEntity<>(errorInfo, HttpStatus.NOT_FOUND);
     }
 }

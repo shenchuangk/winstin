@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 
 <head>
@@ -8,6 +8,7 @@
     <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" type="text/css" href="css/util.css">
     <link rel="stylesheet" type="text/css" href="css/login.css">
+    <link rel="stylesheet" type="text/css" href="css/responsive.css">
 </head>
 
 <body>
@@ -18,7 +19,7 @@
                     <span class="login100-form-title-1">登 录</span>
                 </div>
 
-                <form class="login100-form validate-form">
+                <form class="login100-form validate-form" onsubmit="event.preventDefault(); login();">
                     <div class="wrap-input100 validate-input m-b-26" data-validate="用户名不能为空">
                         <span class="label-input100">用户名</span>
                         <input class="input100" type="text" name="andy" placeholder="请输入用户名">
@@ -43,8 +44,8 @@
                     </div>
 
                     <div class="container-login100-form-btn">
-                        <button type="button" class="login100-form-btn">登 录</button>
-                    </div>
+        <button type="button" class="login100-form-btn" onclick="login()">登 录</button>
+    </div>
                 </form>
             </div>
         </div>

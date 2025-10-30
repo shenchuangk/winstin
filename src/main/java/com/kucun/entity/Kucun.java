@@ -1,11 +1,11 @@
 package com.kucun.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import javax.persistence.Entity;
+import javax.persistence.FetchType;
+import javax.persistence.JoinColumn;
+import javax.persistence.OneToOne;
+import javax.persistence.Table;
+import javax.persistence.UniqueConstraint;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.kucun.dto.FullEntitySerializer;
@@ -29,13 +29,13 @@ import com.kucun.dto.validation.UniqueEntity;
 )
 public class Kucun extends EntityBasis{
 
-	
+
 	private Integer shuliang;
 
-	
+
 	@OneToOne(fetch = FetchType.LAZY) // 正确映射 Bancai 实体
     @JoinColumn(name = "bancai_id", referencedColumnName = "id")
-	   
+    
 
 	private Bancai bancai;
 

@@ -8,7 +8,12 @@ $(document).ready(function() {
     // 当前数据状态
     let bancais = [];
     let filteredBancais = [];
-    let searchText = '';
+    let searchConditions = {
+        caizhi: '',
+        mupi1: '',
+        mupi2: '',
+        houdu: ''
+    };
     let sortState = {
         column: null,
         direction: 'asc'
@@ -17,46 +22,7 @@ $(document).ready(function() {
     // 使用弹窗辅助系统
     let customFormModal;
     
-    // 等待弹窗辅助系统准备就绪
-    function waitForModalSystem() {
-        // 导入弹窗辅助函数
-        const script = document.createElement('script');
-        script.src = '../js/modal-helper.js';
-        script.type = 'module';
-        document.head.appendChild(script);
-        
-        return new Promise((resolve) => {
-            const checkModal = () => {
-                if (window.modalHelper) {
-                    customFormModal = window.modalHelper;
-                    console.log('bancai.js已连接到弹窗辅助系统');
-                    resolve();
-                } else {
-                    setTimeout(checkModal, 100);
-                }
-            };
-            checkModal();
-        });
-    }
-    
-    // 等待主页弹窗系统准备就绪
-    function waitForModalSystem() {
-        return new Promise((resolve) => {
-            const checkModal = () => {
-                if (window.parent && window.parent.globalModalInstance) {
-                    customFormModal = window.parent.globalModalInstance;
-                    console.log('bancai.js已连接到主页弹窗系统单例');
-                    resolve();
-                } else {
-                    setTimeout(checkModal, 100);
-                }
-            };
-            checkModal();
-        });
-    }
-    
-    // 初始化弹窗系统
-    waitForModalSystem();
+    // 使用全局modalElement，不再需要等待弹窗系统就绪
     
     // 注册数据管理器回调
     dataManager.registerCallback('bancai', (operation, data) => {
@@ -65,6 +31,13 @@ $(document).ready(function() {
     
     dataManager.registerCallback('kucun', (operation, data) => {
         loadBancaiData();
+    });
+
+    // 监听父窗口的 DataManager 就绪与数据更新消息，触发刷新
+    window.addEventListener('message', function(event) {
+        if (event.source === window.parent && (event.data === 'DataManagerReady' || event.data === 'DataUpdated')) {
+            loadBancaiData();
+        }
     });
     
     /**
@@ -92,14 +65,74 @@ $(document).ready(function() {
             };
         });
         
+        // 初始化搜索下拉框
+        initSearchDropdowns();
+        
         filterBancais();
     }
     
     /**
-     * 处理搜索输入事件
+     * 初始化搜索下拉框选项
+     */
+    function initSearchDropdowns() {
+        // 初始化材质下拉框
+        const caizhiSelect = $('#caizhiSearch');
+        caizhiSelect.empty();
+        caizhiSelect.append('<option value="">全部材质</option>');
+        if (dataManager.data.caizhis) {
+            dataManager.data.caizhis.forEach(caizhi => {
+                caizhiSelect.append(`<option value="${caizhi.id}">${caizhi.name}</option>`);
+            });
+        }
+        
+        // 初始化木皮1下拉框
+        const mupi1Select = $('#mupi1Search');
+        mupi1Select.empty();
+        mupi1Select.append('<option value="">全部木皮1</option>');
+        if (dataManager.data.mupis) {
+            dataManager.data.mupis.forEach(mupi => {
+                mupi1Select.append(`<option value="${mupi.id}">${mupi.name}${mupi.you ? ' (油)' : ''}</option>`);
+            });
+        }
+        
+        // 初始化木皮2下拉框
+        const mupi2Select = $('#mupi2Search');
+        mupi2Select.empty();
+        mupi2Select.append('<option value="">全部木皮2</option>');
+        if (dataManager.data.mupis) {
+            dataManager.data.mupis.forEach(mupi => {
+                mupi2Select.append(`<option value="${mupi.id}">${mupi.name}${mupi.you ? ' (油)' : ''}</option>`);
+            });
+        }
+    }
+    
+    /**
+     * 处理搜索事件
      */
     function onSearch() {
-        searchText = $('#searchInput').val().toLowerCase();
+        searchConditions = {
+            caizhi: $('#caizhiSearch').val(),
+            mupi1: $('#mupi1Search').val(),
+            mupi2: $('#mupi2Search').val(),
+            houdu: $('#houduSearch').val()
+        };
+        filterBancais();
+    }
+    
+    /**
+     * 重置搜索条件
+     */
+    function resetSearch() {
+        $('#caizhiSearch').val('');
+        $('#mupi1Search').val('');
+        $('#mupi2Search').val('');
+        $('#houduSearch').val('');
+        searchConditions = {
+            caizhi: '',
+            mupi1: '',
+            mupi2: '',
+            houdu: ''
+        };
         filterBancais();
     }
     
@@ -107,10 +140,29 @@ $(document).ready(function() {
      * 过滤并排序板材数据
      */
     function filterBancais() {
-        filteredBancais = searchText ? bancais.filter(b => {
-            const searchStr = `${b.caizhi?.name || ''} ${b.mupi1?.name || ''} ${b.mupi2?.name || ''} ${b.houdu} ${b.stock}`.toLowerCase();
-            return searchStr.includes(searchText.toLowerCase());
-        }) : bancais;
+        filteredBancais = bancais.filter(bancai => {
+            // 材质过滤
+            if (searchConditions.caizhi && bancai.caizhi?.id !== parseInt(searchConditions.caizhi)) {
+                return false;
+            }
+            
+            // 木皮1过滤
+            if (searchConditions.mupi1 && bancai.mupi1?.id !== parseInt(searchConditions.mupi1)) {
+                return false;
+            }
+            
+            // 木皮2过滤
+            if (searchConditions.mupi2 && bancai.mupi2?.id !== parseInt(searchConditions.mupi2)) {
+                return false;
+            }
+            
+            // 厚度过滤
+            if (searchConditions.houdu && parseFloat(bancai.houdu) !== parseFloat(searchConditions.houdu)) {
+                return false;
+            }
+            
+            return true;
+        });
         
         const sortedBancais = sortBancais(filteredBancais, sortState.column, sortState.direction);
         filteredBancais = sortedBancais;
@@ -221,11 +273,61 @@ $(document).ready(function() {
     }
     
     /**
+     * 绑定全局按钮事件
+     */
+    function bindGlobalEvents() {
+        // 新建板材按钮点击事件addBancaiBtn
+        $('#addBancaiBtn').off('click').on('click', function() {
+            console.log('点击新建板材按钮');
+            openBancaiModal();
+        });
+    }
+    
+    /**
      * 处理板材管理点击事件
      */
     function onManageTap(bancaiId) {
         // 跳转到库存管理页面
         window.location.href = `kucunguanli.html?id=${bancaiId}`;
+    }
+    
+    /**
+     * 打开新建板材弹窗
+     */
+    function openBancaiModal() {
+        // 使用全局modalElement
+        const modal = window.parent?.modalElement;
+        
+        if (!modal) {
+            console.error('未找到全局弹窗组件');
+            alert('无法打开弹窗，请检查页面组件是否正确加载');
+            return;
+        }
+        
+        console.log('打开板材弹窗，使用全局modalElement');
+        
+        try {
+            if (modal.setModalName) {
+                modal.setModalName('bancai-modal', {})
+                    .then((result) => {
+                        if (result && result.success) {
+                            console.log('板材创建成功');
+                            // 刷新数据
+                            loadBancaiData();
+                        }
+                    })
+                    .catch((err) => {
+                        if (err && err.action === 'close') return;
+                        console.error('板材创建失败:', err);
+                    });
+            } else {
+                console.error('全局弹窗不支持setModalName方法');
+                alert('弹窗组件不支持所需功能，请检查组件实现');
+            }
+        } catch (error) {
+            console.error('打开弹窗时发生错误:', error);
+            alert('打开弹窗失败: ' + error.message);
+        }
     }
     
     /**
@@ -242,9 +344,15 @@ $(document).ready(function() {
     }
     
     // 绑定搜索事件
-    $('#searchInput').on('input', onSearch);
     $('#searchBtn').on('click', onSearch);
-    $('#searchInput').on('keypress', function(e) {
+    $('#resetSearchBtn').on('click', resetSearch);
+    
+    // 为下拉框添加change事件，实时搜索
+    $('#caizhiSearch, #mupi1Search, #mupi2Search').on('change', onSearch);
+    
+    // 为厚度输入框添加input事件，实时搜索
+    $('#houduSearch').on('input', onSearch);
+    $('#houduSearch').on('keypress', function(e) {
         if (e.which === 13) {
             onSearch();
         }
@@ -255,6 +363,9 @@ $(document).ready(function() {
         const column = $(this).data('column');
         onSortTap(column);
     });
+    
+    // 绑定全局按钮事件，确保页面加载后立即绑定，不依赖数据加载
+    bindGlobalEvents();
     
     // 初始化数据
     if (dataManager && dataManager.data) {

@@ -552,70 +552,17 @@ function setupResetButton(dataManager) {
     });
 }
 
-// 显示板材详情（添加油状态显示）
+/** 统一使用 components 弹窗显示板材详情 */
 function showMaterialDetail(bancaiId) {
-    const dataManager = window.parent.dataManager;
-    if (!dataManager) return;
-    
-    const bancais = dataManager.data.bancais || [];
-    const bancai = bancais.find(b => b.id === bancaiId);
-    
-    const kucun = dataManager.data.kucuns?.find(ku => ku.bancai?.id == bancaiId) || {};
-    
-    if (!bancai) {
-        alert('未找到板材信息');
-        return;
-    }
-    
-    // 格式化木皮信息（添加油状态）
-    const formatMupiDetail = (mupi) => {
-        if (!mupi) return '无';
-        return `${mupi.name} ${mupi.you ? '(油)' : ''}`;
-    };
-    
-    // 构建详情信息
-    const detailHtml = `
-        <div class="material-detail">
-            <h4>板材详情 (ID: ${bancai.id})</h4>
-            <p><strong>材质:</strong> ${bancai.caizhi?.name || '未知'}</p>
-            <p><strong>厚度:</strong> ${bancai.houdu ? bancai.houdu.toFixed(1) + 'mm' : '未知'}</p>
-            <p><strong>木皮1:</strong> ${formatMupiDetail(bancai.mupi1)}</p>
-            <p><strong>木皮2:</strong> ${formatMupiDetail(bancai.mupi2)}</p>
-            <p><strong>库存数量:</strong> ${kucun.shuliang || 0}</p>
-            <div class="related-orders">
-                <h5>相关订单:</h5>
-                <ul>
-                    ${getRelatedOrders(bancai).map(order => 
-                        `<li>订单 ${order.number} (ID: ${order.id})</li>`
-                    ).join('') || '<li>无相关订单</li>'}
-                </ul>
-            </div>
-        </div>
-    `;
-    
-    // 显示详情（实际项目中可用模态框）
-    const detailWindow = window.open('', '_blank', 'width=600,height=400');
-    detailWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>板材详情</title>
-            <style>
-                body { font-family: Arial, sans-serif; padding: 20px; }
-                .material-detail { max-width: 500px; }
-                h4 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
-                p { margin: 10px 0; }
-                .related-orders { margin-top: 20px; }
-                ul { list-style-type: none; padding: 0; }
-                li { padding: 5px 0; border-bottom: 1px solid #eee; }
-            </style>
-        </head>
-        <body>
-            ${detailHtml}
-        </body>
-        </html>
-    `);
-    detailWindow.document.close();
+  // 使用全局modalElement
+  const modal = window.parent?.modalElement;
+  if (!modal) {
+    alert('未找到全局弹窗组件');
+    return;
+  }
+  modal.setModalName('material-detail-modal', { bancaiId }).catch(err => {
+    console.error('打开板材详情弹窗失败:', err);
+  });
 }
 
 // 获取板材相关订单

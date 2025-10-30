@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -7,6 +7,14 @@
     <link rel="stylesheet" href="../js/bootstrap-5.3.0-alpha1-dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="../assets/css/bootstrap-icons.css">
     <link rel="stylesheet" href="../css/test.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+    
+    <!-- jQuery 必须在permissionUtil.js之前引入 -->
+    <script src="../js/jquery-3.2.1.min.js"></script>
+    
+    <!-- 权限管理工具类 -->
+    <script src="../js/permissionUtil.js"></script>
+    
     <style type="text/css">
             body {
             margin: 0;
@@ -24,6 +32,16 @@
             display: none; /* Chrome/Safari 隐藏滚动条 */
         }
     </style>
+    <script>
+        // 页面加载后初始化权限控制
+        $(document).ready(function() {
+            // 初始化页面权限
+            PermissionUtil.initPagePermissions({
+                // 测试页面只需要基本的查看权限
+                requiredPermission: PermissionUtil.PERMISSIONS.VIEW
+            });
+        });
+    </script>
 </head>
 <body><div class="scroll-container">
     <div class="container py-4">
@@ -165,25 +183,9 @@
         </div>
     </div>
 
-    <!-- 模态框 - 板材详情 -->
-    <div class="modal fade" id="materialDetailModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">板材详情</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body" id="materialDetailContent">
-                    <!-- 详情内容由JS动态生成 -->
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- 板材详情统一改为 components 弹窗，通过 material-detail-modal 打开 -->
 </div>
-       <script src="../js/jquery-3.2.1.min.js"></script>
+       <!-- jQuery已在头部引入 -->
     <script src="../js/bootstrap-5.3.0-alpha1-dist/js/bootstrap.bundle.min.js"></script>
     <script src="../js/test.js"></script>
 </body>

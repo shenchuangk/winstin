@@ -102,15 +102,33 @@ class LazyLoader {
     const basePropName = propName.replace(/\d/g, '');
     
     // 获取实体类型
-    const entityType = this.entityToCollectionMap[basePropName] 
-      ? basePropName 
-      : Object.keys(this.entityToCollectionMap).find(
-          key => this.entityToCollectionMap[key] === basePropName
-        ) || basePropName;
+    let entityType;
+    
+    // 检查是否已在映射表中
+    if (this.entityToCollectionMap[basePropName]) {
+      entityType = basePropName;
+    } else {
+      // 尝试从集合名反向查找实体类型
+      entityType = Object.keys(this.entityToCollectionMap).find(
+        key => this.entityToCollectionMap[key] === basePropName
+      ) || basePropName;
+    }
 
     // 获取集合名
-    const collectionName = this.entityToCollectionMap[entityType] || 
-                          `${entityType}s`;
+    let collectionName;
+    
+    // 检查映射表中是否有对应的集合名
+    if (this.entityToCollectionMap[entityType]) {
+      collectionName = this.entityToCollectionMap[entityType];
+    } else {
+      // 动态处理新的实体类型，默认添加's'后缀
+      collectionName = `${entityType}s`;
+      // 将新的映射关系添加到映射表中
+      this.entityToCollectionMap[entityType] = collectionName;
+    }
+    
+    // 预加载关联实体数据
+    this.preloadRelatedEntity(collectionName);
     
     // 获取数据集合
     const collection = this.dataManager._rawData[collectionName];
@@ -122,6 +140,20 @@ class LazyLoader {
 
     // 返回代理对象
     return this.createProxy(fullItem, entityType);
+  }
+  
+  /**
+   * 预加载关联实体数据
+   * @param {string} collectionName - 集合名称
+   */
+  preloadRelatedEntity(collectionName) {
+    // 检查实体状态，如果未加载则触发加载
+    if (this.dataManager.entityStatus && 
+        this.dataManager.entityStatus[collectionName] && 
+        this.dataManager.entityStatus[collectionName].status === 'unloaded') {
+      // 异步触发加载，不阻塞当前操作
+      this.dataManager.loadEntityData(collectionName);
+    }
   }
 }
 

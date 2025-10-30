@@ -1,11 +1,13 @@
 package com.kucun.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
-import jakarta.persistence.UniqueConstraint;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.ManyToOne;
+import javax.persistence.Table;
+import javax.persistence.Transient;
+import javax.persistence.UniqueConstraint;
+import javax.persistence.PrePersist;
+import javax.persistence.PreUpdate;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.kucun.dto.validation.UniqueEntity;
@@ -25,6 +27,30 @@ import com.kucun.dto.validation.UniqueEntity;
     message = "订单下已有该板材配置"
 )
 public class Dingdan_bancai extends EntityBasis{
+    
+    @PrePersist
+    @PreUpdate
+    private void applyDefaults() {
+        if (this.danjia == null) {
+            this.danjia = 0;
+        }
+        if (this.yixiaohao == null) {
+            this.yixiaohao = 0;
+        }
+        // 兜底 deleted（来自父类），避免 NOT NULL 约束问题
+        try {
+            java.lang.reflect.Method getDeleted = this.getClass().getMethod("getDeleted");
+            Object deletedVal = getDeleted.invoke(this);
+            if (deletedVal == null) {
+                java.lang.reflect.Method setDeleted = this.getClass().getMethod("setDeleted", Boolean.class);
+                setDeleted.invoke(this, Boolean.FALSE);
+            }
+        } catch (NoSuchMethodException ignore) {
+            // 父类未提供 deleted 方法则忽略
+        } catch (Exception ignore) {
+            // 反射失败不影响主流程
+        }
+    }
 
 	//订单
 	@ManyToOne(optional=true)

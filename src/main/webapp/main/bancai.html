@@ -7,7 +7,16 @@
     
     <link href="../js/bootstrap-5.3.0-alpha1-dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="../components/custom-form-modal/custom-form-modal.css" rel="stylesheet">
-    <script src="../sweetalert2/sweetalert2@11.js"></script>
+    <link href="../css/responsive.css" rel="stylesheet">
+    
+    <!-- jQuery 必须在permissionUtil.js之前引入 -->
+    <script src="../js/jquery-3.2.1.min.js"></script>
+    
+    <!-- sweetalert2库 -->
+    <script src="./sweetalert2/sweetalert2@11.js"></script>
+    
+    <!-- 权限管理工具类 -->
+    <script src="../js/permissionUtil.js"></script>
 
     <style>
         body {
@@ -34,13 +43,16 @@
             margin-bottom: 20px;
         }
         
+        .search-box-container {
+            margin-bottom: 15px;
+        }
+        
         .search-box {
-            display: flex;
-            gap: 10px;
+            margin-bottom: 10px;
         }
         
         .search-input {
-            flex: 1;
+            width: 100%;
             height: 40px;
             border: 1px solid #ddd;
             border-radius: 8px;
@@ -48,8 +60,17 @@
             font-size: 14px;
         }
         
+        .search-select {
+            width: 100%;
+            height: 40px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 0 15px;
+            font-size: 14px;
+            background-color: white;
+        }
+        
         .search-btn {
-            width: 100px;
             height: 40px;
             background-color: #007bff;
             color: white;
@@ -175,26 +196,77 @@
                 font-size: 12px;
             }
             
-            .search-input {
+            .search-input, .search-select {
                 height: 36px;
                 font-size: 13px;
             }
             
             .search-btn {
                 height: 36px;
-                width: 80px;
                 font-size: 13px;
+            }
+            
+            /* 确保在移动端搜索框显示良好 */
+            .search-box .col-md-3, .search-box .col-md-2, .search-box .col-md-1 {
+                width: 100%;
             }
         }
     </style>
+    <script>
+        // 页面加载后初始化权限控制
+        $(document).ready(function() {
+            // 初始化页面权限
+            PermissionUtil.initPagePermissions({
+                // 板材页面需要查看权限
+                requiredPermission: PermissionUtil.PERMISSIONS.VIEW,
+                // 控制添加、编辑、删除按钮的显示（需要订购或库存调整权限）
+                elements: [
+                    { selector: '#addBancaiBtn', permission: PermissionUtil.PERMISSIONS.ORDER },
+                    { selector: '.edit-btn', permission: PermissionUtil.PERMISSIONS.INVENTORY_ADJUST },
+                    { selector: '.delete-btn', permission: PermissionUtil.PERMISSIONS.INVENTORY_ADJUST }
+                ],
+                // 添加权限检查事件
+                events: [
+                    { selector: '#addBancaiBtn', permission: PermissionUtil.PERMISSIONS.ORDER },
+                    { selector: '.edit-btn', permission: PermissionUtil.PERMISSIONS.INVENTORY_ADJUST },
+                    { selector: '.delete-btn', permission: PermissionUtil.PERMISSIONS.INVENTORY_ADJUST }
+                ]
+            });
+        });
+    </script>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1 class="mb-3">板材数据管理</h1>
-            <div class="search-box">
-                <input type="text" class="search-input" id="searchInput" placeholder="搜索板材..." />
-                <button class="search-btn" id="searchBtn">搜索</button>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="mb-0">板材数据管理</h1>
+                <button class="btn btn-primary" id="addBancaiBtn">
+                    <i class="bi bi-plus-circle me-2"></i>新建板材
+                </button>
+            </div>
+            <div class="search-box-container">
+                <div class="search-box row g-3">
+                    <div class="col-md-3">
+                        <select class="search-select" id="caizhiSearch"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="search-select" id="mupi1Search"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="search-select" id="mupi2Search"></select>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" class="search-input" id="houduSearch" placeholder="厚度(mm)" min="0" step="0.1" />
+                    </div>
+                    <div class="col-md-1">
+                        <button class="search-btn w-100" id="searchBtn">搜索</button>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-12">
+                        <button class="btn btn-sm btn-secondary" id="resetSearchBtn">重置搜索</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -335,7 +407,7 @@
 
 
     <!-- JS 依赖 -->
-     <script src="../js/jquery-3.2.1.min.js"></script>
+     <!-- jQuery已在头部引入 -->
 <!-- 在body底部添加Select2 JS -->
 
 <script src="../js/bootstrap-5.3.0-alpha1-dist/js/bootstrap.bundle.min.js"></script>

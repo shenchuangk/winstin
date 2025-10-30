@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>权限管理</title>
+    <!-- 引入Bootstrap -->
+    <link rel="stylesheet" href="bootstrap-3.3.7-dist/css/bootstrap.min.css">
+    <!-- 引入FontAwesome图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入响应式CSS -->
+    <link rel="stylesheet" href="../css/responsive.css">
+    <!-- 引入SweetAlert2 -->
+    <script src="sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <link rel="stylesheet" href="sweetalert2/dist/sweetalert2.min.css">
+    
+    <!-- 引入jQuery -->
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script src="bootstrap-3.3.7-dist/js/bootstrap.min.js"></script>
+    
+    <!-- 引入权限工具类 -->
+    <script src="../js/permissionUtil.js"></script>
+    
+    <style>
+        /* 页面基础样式 */
+        body {
+            background-color: #f5f5f5;
+            padding-top: 60px;
+        }
+        
+        /* 卡片样式 */
+        .permission-card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        /* 标题样式 */
+        .page-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        /* 用户列表样式 */
+        .user-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        /* 用户项样式 */
+        .user-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        
+        .user-item:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .user-item.active {
+            background-color: #e6f2ff;
+            border-left: 3px solid #007bff;
+        }
+        
+        /* 权限项样式 */
+        .permission-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .permission-item:last-child {
+            border-bottom: none;
+        }
+        
+        /* 权限标题 */
+        .permission-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        /* 复选框样式 */
+        .permission-checkbox {
+            margin-right: 10px;
+        }
+        
+        /* 保存按钮 */
+        .save-btn {
+            margin-top: 20px;
+            width: 100%;
+        }
+        
+        /* 响应式布局调整 */
+        @media (max-width: 768px) {
+            .user-list {
+                max-height: 200px;
+                margin-bottom: 20px;
+            }
+            
+            .permission-card {
+                padding: 15px;
+            }
+            
+            .page-title {
+                font-size: 20px;
+            }
+        }
+        
+        /* 隐藏滚动条 */
+        .user-list::-webkit-scrollbar,
+        body::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .user-list,
+        body {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+    
+    <script>
+        // 页面加载后初始化权限控制
+        $(document).ready(function() {
+            // 初始化页面权限 - 只允许管理员访问
+            if (!PermissionUtil.checkPageAccess(PermissionUtil.PERMISSIONS.MANAGE)) {
+                return;
+            }
+            
+            // 加载用户列表
+            loadUserList();
+            
+            // 保存按钮点击事件
+            $('#savePermissionsBtn').on('click', function() {
+                saveUserPermissions();
+            });
+        });
+        
+        // 加载用户列表
+        function loadUserList() {
+            // 这里应该是AJAX请求获取用户列表，现在使用模拟数据
+            const mockUsers = [
+                { id: 1, name: '管理员', role: 31 }, // 拥有所有权限
+                { id: 2, name: '张三', role: 1 },    // 只有查看权限
+                { id: 3, name: '李四', role: 2 },    // 只有消耗权限
+                { id: 4, name: '王五', role: 4 },    // 只有订购权限
+                { id: 5, name: '赵六', role: 8 }     // 只有库存调整权限
+            ];
+            
+            // 清空用户列表
+            $('.user-list').empty();
+            
+            // 添加用户到列表
+            mockUsers.forEach(user => {
+                const $userItem = $('<div class="user-item" data-user-id="' + user.id + '" data-user-role="' + user.role + '">' +
+                    '<span class="user-name">' + user.name + '</span>' +
+                    '<span class="pull-right">' + getPermissionText(user.role) + '</span>' +
+                    '</div>');
+                
+                $userItem.on('click', function() {
+                    // 移除其他选中状态
+                    $('.user-item').removeClass('active');
+                    // 添加选中状态
+                    $(this).addClass('active');
+                    // 加载用户权限
+                    loadUserPermissions(user.id, user.role);
+                });
+                
+                $('.user-list').append($userItem);
+            });
+        }
+        
+        // 获取权限文本描述
+        function getPermissionText(roleValue) {
+            if (!roleValue) return '无权限';
+            
+            const descriptions = [];
+            if (roleValue & PermissionUtil.PERMISSIONS.VIEW) {
+                descriptions.push('查看');
+            }
+            if (roleValue & PermissionUtil.PERMISSIONS.CONSUME) {
+                descriptions.push('消耗');
+            }
+            if (roleValue & PermissionUtil.PERMISSIONS.ORDER) {
+                descriptions.push('订购');
+            }
+            if (roleValue & PermissionUtil.PERMISSIONS.INVENTORY_ADJUST) {
+                descriptions.push('库存调整');
+            }
+            if (roleValue & PermissionUtil.PERMISSIONS.MANAGE) {
+                descriptions.push('管理');
+            }
+            
+            return descriptions.join(', ') || '无权限';
+        }
+        
+        // 加载用户权限
+        function loadUserPermissions(userId, roleValue) {
+            // 设置当前用户ID
+            $('#currentUserId').val(userId);
+            
+            // 重置所有复选框
+            $('.permission-checkbox').prop('checked', false);
+            
+            // 根据用户角色设置复选框
+            if (roleValue & PermissionUtil.PERMISSIONS.VIEW) {
+                $('#viewPermission').prop('checked', true);
+            }
+            if (roleValue & PermissionUtil.PERMISSIONS.CONSUME) {
+                $('#consumePermission').prop('checked', true);
+            }
+            if (roleValue & PermissionUtil.PERMISSIONS.ORDER) {
+                $('#orderPermission').prop('checked', true);
+            }
+            if (roleValue & PermissionUtil.PERMISSIONS.INVENTORY_ADJUST) {
+                $('#inventoryAdjustPermission').prop('checked', true);
+            }
+            if (roleValue & PermissionUtil.PERMISSIONS.MANAGE) {
+                $('#managePermission').prop('checked', true);
+            }
+        }
+        
+        // 保存用户权限
+        function saveUserPermissions() {
+            const userId = $('#currentUserId').val();
+            
+            if (!userId) {
+                swal('提示', '请先选择用户', 'info');
+                return;
+            }
+            
+            // 计算新的权限值
+            let newRoleValue = 0;
+            if ($('#viewPermission').prop('checked')) {
+                newRoleValue |= PermissionUtil.PERMISSIONS.VIEW;
+            }
+            if ($('#consumePermission').prop('checked')) {
+                newRoleValue |= PermissionUtil.PERMISSIONS.CONSUME;
+            }
+            if ($('#orderPermission').prop('checked')) {
+                newRoleValue |= PermissionUtil.PERMISSIONS.ORDER;
+            }
+            if ($('#inventoryAdjustPermission').prop('checked')) {
+                newRoleValue |= PermissionUtil.PERMISSIONS.INVENTORY_ADJUST;
+            }
+            if ($('#managePermission').prop('checked')) {
+                newRoleValue |= PermissionUtil.PERMISSIONS.MANAGE;
+            }
+            
+            // 这里应该是AJAX请求保存用户权限，现在使用模拟数据
+            swal({
+                title: '确认保存',
+                text: '确定要更新用户权限吗？',
+                type: 'warning',
+                showCancelButton: true,
+                confirmButtonText: '确定',
+                cancelButtonText: '取消'
+            }).then((result) => {
+                if (result.value) {
+                    // 模拟保存成功
+                    $('.user-item[data-user-id="' + userId + '"]').attr('data-user-role', newRoleValue);
+                    $('.user-item[data-user-id="' + userId + '"] .pull-right').text(getPermissionText(newRoleValue));
+                    
+                    swal('成功', '用户权限已更新', 'success');
+                }
+            });
+        }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="permission-card">
+            <h1 class="page-title">
+                <i class="fas fa-key"></i> 权限管理
+            </h1>
+            
+            <div class="row">
+                <!-- 用户列表 -->
+                <div class="col-md-4">
+                    <h3 class="permission-title"><i class="fas fa-users"></i> 用户列表</h3>
+                    <div class="user-list"></div>
+                </div>
+                
+                <!-- 权限设置 -->
+                <div class="col-md-8">
+                    <h3 class="permission-title"><i class="fas fa-shield-alt"></i> 权限设置</h3>
+                    
+                    <div class="permission-item">
+                        <div class="checkbox">
+                            <label>
+                                <input type="checkbox" id="viewPermission" class="permission-checkbox">
+                                <strong>查看权限</strong> - 允许查看系统数据和页面
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="permission-item">
+                        <div class="checkbox">
+                            <label>
+                                <input type="checkbox" id="consumePermission" class="permission-checkbox">
+                                <strong>消耗权限</strong> - 允许进行生产消耗操作
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="permission-item">
+                        <div class="checkbox">
+                            <label>
+                                <input type="checkbox" id="orderPermission" class="permission-checkbox">
+                                <strong>订购权限</strong> - 允许进行订单相关操作
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="permission-item">
+                        <div class="checkbox">
+                            <label>
+                                <input type="checkbox" id="inventoryAdjustPermission" class="permission-checkbox">
+                                <strong>库存调整权限</strong> - 允许进行库存管理和调整
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="permission-item">
+                        <div class="checkbox">
+                            <label>
+                                <input type="checkbox" id="managePermission" class="permission-checkbox">
+                                <strong>管理权限</strong> - 允许管理用户和系统设置（谨慎分配）
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button id="savePermissionsBtn" class="btn btn-success btn-lg save-btn">
+                        <i class="fas fa-save"></i> 保存权限设置
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 隐藏字段存储当前选中用户ID -->
+    <input type="hidden" id="currentUserId">
+</body>
+</html>

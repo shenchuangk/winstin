@@ -14,7 +14,14 @@
 
     <link href="../css/tianjia.css" rel="stylesheet" />
     <link href="../css/yangshi.css" rel="stylesheet" />
-
+    <link href="../css/responsive.css" rel="stylesheet" />
+    
+    <!-- jQuery 必须在permissionUtil.js之前引入 -->
+    <script src="../js/jquery-3.2.1.min.js"></script>
+    
+    <!-- 权限管理工具类 -->
+    <script src="../js/permissionUtil.js"></script>
+    
     <style>
         body {
             background-color: #f5f5f5;
@@ -113,6 +120,28 @@
             border-radius: 4px;
         }
     </style>
+    <script>
+        // 页面加载后初始化权限控制
+        $(document).ready(function() {
+            // 初始化页面权限
+            PermissionUtil.initPagePermissions({
+                // 生产页面需要消耗权限
+                requiredPermission: PermissionUtil.PERMISSIONS.CONSUME,
+                // 控制生产操作按钮的权限
+                elements: [
+                    { selector: '.start-production-btn', permission: PermissionUtil.PERMISSIONS.CONSUME },
+                    { selector: '.complete-production-btn', permission: PermissionUtil.PERMISSIONS.CONSUME },
+                    { selector: '.cancel-production-btn', permission: PermissionUtil.PERMISSIONS.CONSUME }
+                ],
+                // 添加权限检查事件
+                events: [
+                    { selector: '.start-production-btn', permission: PermissionUtil.PERMISSIONS.CONSUME },
+                    { selector: '.complete-production-btn', permission: PermissionUtil.PERMISSIONS.CONSUME },
+                    { selector: '.cancel-production-btn', permission: PermissionUtil.PERMISSIONS.CONSUME }
+                ]
+            });
+        });
+    </script>
 </head>
 <body>
     <div class="container">
@@ -250,7 +279,7 @@
         </div>
     </div>
 
-    <script src="../js/jquery-3.2.1.min.js"></script>
+    <!-- jQuery已在头部引入 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
     <script src="./bootstrap-3.3.7-dist/js/bootstrap.js"></script>
     <script src="../js/shengchan.js"></script>

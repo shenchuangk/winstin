@@ -1,8 +1,12 @@
 /**
  * 产品弹窗配置
  */
-export const chanpinModalConfig = {
+export const ModalConfig = {
   title: '产品管理',
+  buttons: [
+    { key: 'cancel', text: '取消', className: 'btn btn-cancel', action: 'close' },
+    { key: 'submit', text: '确认添加', className: 'btn btn-submit', action: 'submit' }
+  ],
   config: [
     {
       field: 'bianhao',
@@ -27,3 +31,6 @@ export const chanpinModalConfig = {
     }
   }
 };
+
+// 导出modal-registry需要的配置对象
+export default ModalConfig

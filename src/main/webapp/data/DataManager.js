@@ -30,12 +30,23 @@ function resolveDataReferences(data) {
                         }
                         
                         // 如果属性是一个数组，则将数组中的每个 ID 替换为对应的实际对象
-                        entity[attribute] = entity[attribute].map(item => 
-                            data[trpe ]?.find(updateItem => updateItem?.id === item?.id) || item
-                        );
-                    } else if (typeof entity[attribute] === "object" && entity[attribute] !== null) {
-                        // 如果属性是一个对象，则将其替换为对应的实际对象
-                        entity[attribute] = data[trpe + "s"]?.find(updateItem => updateItem?.id === entity[attribute]?.id);
+                        entity[attribute] = entity[attribute].map(item => {
+                            // 只有当item是对象且有id属性时才尝试查找
+                            if (typeof item === 'object' && item !== null && item.id !== undefined) {
+                                const foundItem = data[trpe]?.find(updateItem => updateItem?.id === item.id);
+                                // 确保找到项后才替换，否则保留原始item
+                                return foundItem || item;
+                            }
+                            return item;
+                        });
+                    } else if (typeof entity[attribute] === "object" && entity[attribute] !== null && entity[attribute].id !== undefined) {
+                        // 如果属性是一个对象且有id，则尝试替换为对应的实际对象
+                        // 但只在找到匹配项时替换，否则保留原始对象
+                        const foundItem = data[trpe + "s"]?.find(updateItem => updateItem?.id === entity[attribute].id);
+                        if (foundItem) {
+                            entity[attribute] = foundItem;
+                        }
+                        // 如果没找到，保留原始对象引用
                     }
                 }
             }
@@ -61,12 +72,23 @@ function resolveDataReference(entity,data) {
                 }
                 
                 // 如果属性是一个数组，则将数组中的每个 ID 替换为对应的实际对象
-                entity[attribute] = entity[attribute].map(item => 
-                    data[trpe ]?.find(updateItem => updateItem?.id === item?.id) || item
-                );
-            } else if (typeof entity[attribute] === "object" && entity[attribute] !== null) {
-                // 如果属性是一个对象，则将其替换为对应的实际对象
-                entity[attribute] = data[trpe + "s"]?.find(updateItem => updateItem?.id === entity[attribute]?.id);
+                entity[attribute] = entity[attribute].map(item => {
+                    // 只有当item是对象且有id属性时才尝试查找
+                    if (typeof item === 'object' && item !== null && item.id !== undefined) {
+                        const foundItem = data[trpe]?.find(updateItem => updateItem?.id === item.id);
+                        // 确保找到项后才替换，否则保留原始item
+                        return foundItem || item;
+                    }
+                    return item;
+                });
+            } else if (typeof entity[attribute] === "object" && entity[attribute] !== null && entity[attribute].id !== undefined) {
+                // 如果属性是一个对象且有id，则尝试替换为对应的实际对象
+                // 但只在找到匹配项时替换，否则保留原始对象
+                const foundItem = data[trpe + "s"]?.find(updateItem => updateItem?.id === entity[attribute].id);
+                if (foundItem) {
+                    entity[attribute] = foundItem;
+                }
+                // 如果没找到，保留原始对象引用
             }
         }
     }
@@ -176,10 +198,21 @@ class DataManager {
 
   async initialize() {
     try {
+      // 检查本地是否有数据
+      const hasLocalData = this._rawData._lastSync !== null;
+      console.log(`DataManager: 初始化 - ${hasLocalData ? '本地有数据，将进行增量更新' : '本地无数据，将进行全量同步'}`);
+      
       await this.syncData();
+      console.log('DataManager: 初始化完成');
       return true;
     } catch (error) {
-      if (this._rawData._lastSync) return true;
+      console.error('DataManager: 初始化失败:', error);
+      // 如果有本地数据，即使同步失败也返回true
+      if (this._rawData._lastSync) {
+        console.warn('DataManager: 同步失败，但存在本地数据，将使用本地数据');
+        return true;
+      }
+      // 如果没有本地数据且同步失败，则抛出错误
       throw error;
     }
   }
@@ -190,17 +223,18 @@ class DataManager {
   registerWebSocketCallbacks() {
     // WebSocket连接成功回调
     this.webSocketManager.registerConnectedCallback(() => {
-      console.log('WebSocket连接成功，停止轮询');
+      console.log(`WebSocket连接成功 (${this.webSocketManager.connectionType || 'unknown'}), 停止轮询`);
       this.usePolling = false;
       // 连接成功后，可以触发一次初始同步确保数据最新
       if (!this._rawData._lastSync) {
         this.syncData();
       }
-      // 调整自动同步间隔为正常的5分钟
+      // 调整自动同步间隔为正常的5分钟，仅作为备用
       if (this.autoSyncTimer) {
         clearInterval(this.autoSyncTimer);
         this.autoSyncTimer = setInterval(() => {
           if (!this.isSyncing && !this.webSocketManager.isConnected()) {
+            console.log('DataManager: WebSocket连接已断开，执行定时轮询同步');
             this.syncData();
           }
         }, this.syncInterval);
@@ -224,21 +258,23 @@ class DataManager {
   /**
    * 启动自动同步
    * 定期检查网络状态并尝试同步数据
+   * 按照SocketJS -> 原生WebSocket -> 轮询的优先顺序
    */
   startAutoSync() {
-    console.log('DataManager: 启动自动同步（5分钟间隔）');
+    console.log('DataManager: 启动自动同步机制');
     // 启动自动同步定时器
     if (this.autoSyncTimer) clearInterval(this.autoSyncTimer);
+    
+    // 初始状态下使用备用轮询间隔，直到WebSocket连接成功
+    const initialInterval = this.usePolling ? this.fallbackSyncInterval : this.syncInterval;
     
     this.autoSyncTimer = setInterval(() => {
       // 只有在WebSocket未连接时才进行轮询同步
       if (!this.isSyncing && !this.webSocketManager.isConnected() && this.networkAvailable) {
-        console.log('DataManager: 执行定时轮询同步');
+        console.log('DataManager: WebSocket未连接，执行轮询同步');
         this.syncData();
-      } else {
-        console.log('DataManager: WebSocket连接正常或网络不可用，跳过轮询');
       }
-    }, this.syncInterval);
+    }, initialInterval);
   }
   
   /**
@@ -253,11 +289,10 @@ class DataManager {
       if (this.autoSyncTimer) clearInterval(this.autoSyncTimer);
       
       this.autoSyncTimer = setInterval(() => {
-        if (!this.isSyncing && this.networkAvailable && !this.webSocketManager.isConnected()) {
+        // 持续尝试轮询，直到WebSocket连接恢复
+        if (!this.isSyncing && this.networkAvailable) {
           console.log('DataManager: 执行备用轮询同步');
           this.syncData();
-        } else {
-          console.log('DataManager: WebSocket连接恢复或网络不可用，跳过备用轮询');
         }
       }, this.fallbackSyncInterval);
     }
@@ -274,6 +309,9 @@ class DataManager {
   async initNetwork() {
     // Web环境默认网络可用
     this.networkAvailable = navigator.onLine;
+    
+    // 初始化时，先设置为使用轮询，直到WebSocket连接成功
+    this.usePolling = true;
     
     // 监听网络状态变化
     window.addEventListener('online', () => {
@@ -310,9 +348,9 @@ class DataManager {
     console.log(`DataManager: 准备请求数据，上次同步时间: ${since || '从未'}`);
     
     try {
+      // fetchAll方法内部已包含通知iframe的逻辑
       await this.fetchAll(since);
       this.lazyLoader.clearCache();
-      this.saveDataToStorage();
       this._rawData._lastSync = new Date().toISOString();
       this.triggerCallbacks('refresh', 'all', this.data);
       console.log(`DataManager: 数据同步成功，最新同步时间: ${this._rawData._lastSync}`);
@@ -320,7 +358,12 @@ class DataManager {
     } catch (error) {
       console.error('DataManager: 同步失败:', error);
       this.triggerCallbacks('sync_error', 'all', { error });
-      if (!this._rawData._lastSync) throw error;
+      // 如果没有本地数据且同步失败，则抛出错误
+      if (!this._rawData._lastSync) {
+        console.error('DataManager: 无本地数据且同步失败，初始化失败');
+        throw error;
+      }
+      // 如果有本地数据，同步失败时不抛出错误，继续使用本地数据
     } finally {
       this.isSyncing = false;
       console.log('DataManager: 同步过程结束');
@@ -341,6 +384,9 @@ class DataManager {
       if (result.status !== 200) throw new Error(result.text || 'API error');
       
       const resolvedData = resolveDataReferences(result.data);
+      
+      // 检查是否有新数据或更新的数据
+      let hasNewData = false;
 
       Object.keys(this._rawData).forEach(key => {
         if (key.startsWith('_') || !resolvedData[key]) return;
@@ -348,17 +394,33 @@ class DataManager {
         if (since) {
           resolvedData[key].forEach(newItem => {
             const index = this._rawData[key].findIndex(item => item.id === newItem.id);
-            index >= 0 
-              ? this._rawData[key][index] = newItem 
-              : this._rawData[key].push(newItem);
+            if (index >= 0) {
+              // 检查是否有变化 - 使用安全的比较方法
+              const oldItem = this._rawData[key][index];
+              if (!this.isDeepEqual(oldItem, newItem)) {
+                this._rawData[key][index] = newItem;
+                hasNewData = true;
+              }
+            } else {
+              // 新增项目
+              this._rawData[key].push(newItem);
+              hasNewData = true;
+            }
           });
         } else {
+          // 全量更新时直接赋值，不进行JSON.stringify比较
           this._rawData[key] = resolvedData[key];
+          hasNewData = true;
         }
       });
 
       this._rawData._lastSync = new Date().toISOString();
       this.saveDataToStorage();
+      
+      // 如果有新数据，通知所有iframe
+      if (hasNewData) {
+        this.notifyAllIframes();
+      }
     
       return true;
     } catch (error) {
@@ -366,6 +428,73 @@ class DataManager {
       this.triggerCallbacks('fetch_error', 'all', { error });
       throw error;
     }
+  }
+  
+  /**
+   * 安全的深度比较方法，避免循环引用问题
+   */
+  isDeepEqual(obj1, obj2) {
+    // 基本类型比较
+    if (obj1 === obj2) return true;
+    
+    // 处理null
+    if (obj1 === null || obj2 === null || typeof obj1 !== 'object' || typeof obj2 !== 'object') {
+      return false;
+    }
+    
+    // 比较keys数量
+    const keys1 = Object.keys(obj1);
+    const keys2 = Object.keys(obj2);
+    
+    if (keys1.length !== keys2.length) return false;
+    
+    // 只比较顶层的id和简单属性，避免循环引用
+    for (const key of keys1) {
+      // 跳过复杂对象引用，只比较基本类型和id
+      if (typeof obj1[key] === 'object' && obj1[key] !== null && !obj1[key].hasOwnProperty('id')) {
+        continue;
+      }
+      
+      // 对于有id的引用对象，只比较id
+      if (typeof obj1[key] === 'object' && obj1[key] !== null && obj1[key].id !== undefined) {
+        if (obj2[key]?.id !== obj1[key].id) {
+          return false;
+        }
+      } else if (obj1[key] !== obj2[key]) {
+        return false;
+      }
+    }
+    
+    return true;
+  }
+
+  /**
+   * 通知所有iframe子页面数据已更新
+   */
+  notifyAllIframes() {
+    console.log('DataManager: 通知所有iframe数据已更新');
+    
+    // 通知主iframe
+    const mainIframe = document.getElementById('iframeid');
+    if (mainIframe && mainIframe.contentWindow) {
+      try {
+        mainIframe.contentWindow.postMessage('DataUpdated', '*');
+      } catch (error) {
+        console.warn('Failed to notify main iframe:', error);
+      }
+    }
+    
+    // 通知所有可能的嵌套iframe
+    const iframes = document.querySelectorAll('iframe');
+    iframes.forEach(iframe => {
+      if (iframe !== mainIframe && iframe.contentWindow) {
+        try {
+          iframe.contentWindow.postMessage('DataUpdated', '*');
+        } catch (error) {
+          console.warn('Failed to notify iframe:', error);
+        }
+      }
+    });
   }
 
   registerCallback(entity, callback) {
@@ -400,7 +529,19 @@ class DataManager {
       if (result.status !== 200) throw new Error(result.text || 'API error');
       
       const resultData = result.data || data;
-      this.updateLocalData(operation, entity, resultData);
+      
+      // 对于add操作，根据WebSocket连接状态决定是否立即更新本地数据
+      if (operation === 'add') {
+        // 如果WebSocket已连接，则不立即更新本地数据，由WebSocket推送更新
+        if (!this.webSocketManager.isConnected()) {
+          // WebSocket未连接时，从返回数据更新本地
+          this.updateLocalData(operation, entity, resultData);
+        }
+      } else {
+        // 对于update和delete操作，始终更新本地数据
+        this.updateLocalData(operation, entity, resultData);
+      }
+      
       this.triggerCallbacks(operation, entity, resultData);
       
       return resultData;
@@ -413,36 +554,63 @@ class DataManager {
   updateLocalData(operation, entity, data) {
     const key = `${entity}s`;
     const collection = this._rawData[key] || [];
+    let dataChanged = false;
     
     switch (operation) {
       case 'add':
         collection.push(resolveDataReference(data, this._rawData));
+        dataChanged = true;
         break;
       case 'update':
         const index = collection.findIndex(item => item.id === data.id);
-        index >= 0 
-          ? Object.assign(collection[index], data)
-          : collection.push(resolveDataReference(data, this._rawData));
+        if (index >= 0) {
+          // 检查是否有变化 - 使用安全的比较方法
+          const oldData = {...collection[index]};
+          Object.assign(collection[index], data);
+          dataChanged = !this.isDeepEqual(oldData, collection[index]);
+        } else {
+          collection.push(resolveDataReference(data, this._rawData));
+          dataChanged = true;
+        }
         break;
       case 'delete':
         const deleteIndex = collection.findIndex(item => item.id === data.id);
-        if (deleteIndex >= 0) collection.splice(deleteIndex, 1);
+        if (deleteIndex >= 0) {
+          collection.splice(deleteIndex, 1);
+          dataChanged = true;
+        }
         break;
     }
     
-    this._rawData._lastModified = new Date().toISOString();
-    this.lazyLoader.clearCache();
-    this.saveDataToStorage();
+    if (dataChanged) {
+      this._rawData._lastModified = new Date().toISOString();
+      this.lazyLoader.clearCache();
+      this.saveDataToStorage();
+      // 本地数据发生变化时也通知iframe
+      this.notifyAllIframes();
+    }
   }
 
   loadDataFromStorage() {
     try {
       const storedData = localStorage.getItem(this.storageKey);
       if (storedData) {
-        this._rawData = JSON.parse(storedData);
+        const parsedData = JSON.parse(storedData);
+        this._rawData = parsedData;
+        
+        // 检查并记录最后更新时间
+        if (this._rawData._lastSync) {
+          console.log(`DataManager: 从本地存储加载数据成功，最后更新时间: ${this._rawData._lastSync}`);
+        } else {
+          console.log('DataManager: 从本地存储加载数据成功，但未找到最后更新时间');
+        }
+      } else {
+        console.log('DataManager: 本地存储中没有找到数据');
       }
     } catch (error) {
       console.error('Storage load error:', error);
+      // 发生错误时，保持空数据状态
+      this._rawData = this.createEmptyData();
     }
   }
 
@@ -464,7 +632,8 @@ class DataManager {
     }
 
     if (seen.has(obj)) {
-      return {}; // 返回空对象而不是循环引用
+      // 对于已见过的对象，如果有id则返回只包含id的对象，保持引用关系
+      return obj.id !== undefined ? { id: obj.id } : {};
     }
 
     seen.add(obj);
@@ -476,7 +645,12 @@ class DataManager {
     const result = {};
     for (const key in obj) {
       if (obj.hasOwnProperty(key)) {
-        result[key] = this.removeCircularReferences(obj[key], seen);
+        // 对于对象类型的属性，只保留id（如果有），避免循环引用
+        if (typeof obj[key] === 'object' && obj[key] !== null && obj[key].id !== undefined) {
+          result[key] = { id: obj[key].id };
+        } else {
+          result[key] = this.removeCircularReferences(obj[key], seen);
+        }
       }
     }
 
@@ -551,6 +725,63 @@ class DataManager {
  */
   async transactionalOperation(endpoint, data) {
     return this.Transaction.execute(endpoint, data);
+  }
+
+  /**
+   * 修改用户密码
+   * @param {Object} passwordData - 密码数据对象
+   * @param {string} passwordData.oldPassword - 旧密码
+   * @param {string} passwordData.newPassword - 新密码
+   */
+  async changePassword(passwordData) {
+    try {
+      // 验证参数
+      if (!passwordData || !passwordData.oldPassword || !passwordData.newPassword) {
+        throw new Error('密码参数不完整');
+      }
+      
+      // 获取当前用户信息
+      const username = localStorage.getItem("name");
+      if (!username) {
+        throw new Error('用户未登录');
+      }
+      
+      // 构建请求数据
+      const requestData = {
+        username: username,
+        oldPassword: passwordData.oldPassword,
+        newPassword: passwordData.newPassword
+      };
+      
+      // 发送请求到后端修改密码接口
+      const response = await fetch(`${this.baseUrl}/user/changePassword`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestData)
+      });
+      
+      // 处理响应
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `修改密码失败: ${response.status}`);
+      }
+      
+      // 获取响应数据
+      const result = await response.json();
+      
+      // 检查后端返回的结果
+      if (!result.success) {
+        throw new Error(result.message || '修改密码失败');
+      }
+      
+      console.log('密码修改成功');
+      return result;
+    } catch (error) {
+      console.error('修改密码失败:', error);
+      throw error;
+    }
   }
 
   // 数据获取方法

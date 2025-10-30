@@ -3,10 +3,39 @@
 $(document).ready(function() {
     const dataManager = window.parent.dataManager;
     
+    // 注册与监听：数据真正更新完成时触发刷新
+    if (dataManager && typeof dataManager.registerCallback === 'function') {
+        // 库存实体变化时刷新
+        dataManager.registerCallback('kucun', (operation, updated) => {
+            try { loadData(); } catch (e) { console.warn('刷新失败:', e); }
+        });
+        // 进货记录（库存编辑通常产生日志/进货类型3）变化时也刷新
+        dataManager.registerCallback('jinhuo', (operation, updated) => {
+            try { loadData(); } catch (e) { console.warn('刷新失败:', e); }
+        });
+        // 订单-板材关联数据变化时刷新（关键！这是保存操作修改的实体类型）
+        dataManager.registerCallback('dingdan_bancai', (operation, updated) => {
+            try { loadData(); } catch (e) { console.warn('刷新失败:', e); }
+        });
+        // 全局刷新（同步或其他操作）时刷新
+        dataManager.registerCallback('all', (operation, entity) => {
+            if (operation === 'refresh' || entity === 'kucun' || entity === 'jinhuo' || entity === 'dingdan_bancai') {
+                try { loadData(); } catch (e) { console.warn('刷新失败:', e); }
+            }
+        });
+    }
+    // 监听父窗口的 DataManager 消息（初始化/数据更新）
+    window.addEventListener('message', function(event) {
+        if (event.source === window.parent && (event.data === 'DataManagerReady' || event.data === 'DataUpdated')) {
+            try { loadData(); } catch (e) { console.warn('刷新失败:', e); }
+        }
+    });
+    
     // 页面状态
     let bancai = null;
     let kucun = null;
     let assignedList = [];
+    let unassignedList = [];
     let modifiedItems = new Map();
     let unassignedTotal = 0;
     let assignedTotal = 0;
@@ -47,20 +76,35 @@ $(document).ready(function() {
         
         // 加载板材和库存数据
         bancai = dataManager.data.bancais.find(b => b.id === bancaiId);
-        kucun = dataManager.data.kucuns.find(k => k.bancai && k.bancai.id === bancaiId);
+        // 更健壮的库存查找逻辑，处理bancai可能是完整对象或仅包含id的引用
+        kucun = dataManager.data.kucuns.find(k => {
+            if (!k.bancai) return false;
+            // 处理bancai是对象的情况
+            if (typeof k.bancai === 'object' && k.bancai.id === bancaiId) return true;
+            // 处理bancai直接是id的情况
+            if (k.bancai === bancaiId) return true;
+            return false;
+        });
         
         if (!bancai) {
             showError('未找到指定的板材');
             return;
         }
         
-        // 加载dingdan_bancai数据
-        const allDingdan_bancai = dataManager.data.dingdan_bancais.filter(db => 
-            db.bancai && db.bancai.id === bancaiId
-        );
+        // 加载dingdan_bancai数据，使用更健壮的过滤逻辑处理不同的引用形式
+        const allDingdan_bancai = dataManager.data.dingdan_bancais.filter(db => {
+            if (!db.bancai) return false;
+            // 处理bancai是完整对象的情况
+            if (typeof db.bancai === 'object' && db.bancai.id === bancaiId) return true;
+            // 处理bancai是仅包含id的对象的情况
+            if (typeof db.bancai === 'object' && db.bancai === bancaiId) return true;
+            // 处理bancai直接是id的情况
+            if (db.bancai === bancaiId) return true;
+            return false;
+        });
         
         // 分离未分配和已分配记录
-        const unassignedList = allDingdan_bancai.filter(db => !db.dingdan);
+        unassignedList = allDingdan_bancai.filter(db => !db.dingdan);
         assignedList = allDingdan_bancai.filter(db => db.dingdan);
         
         // 计算总量
@@ -238,59 +282,26 @@ $(document).ready(function() {
      * 打开编辑库存模态框
      */
     function openEditStockModal() {
-        $('#currentStock').text(kucun ? kucun.shuliang : 0);
-        $('#newStock').val(kucun ? kucun.shuliang : 0);
-        $('#adjustReason').val('');
-        
-        const modal = new bootstrap.Modal(document.getElementById('editStockModal'));
-        modal.show();
-    }
-    
-    /**
-     * 保存库存编辑
-     */
-    function saveStock() {
-        const newStock = parseInt($('#newStock').val()) || 0;
-        const adjustReason = $('#adjustReason').val().trim();
-        
-        if (!kucun) {
-            showError('库存记录不存在');
+        // 使用全局modalElement
+        const modal = window.parent?.modalElement;
+        if (!modal) {
+            showError('未找到全局弹窗组件');
             return;
         }
-        
-        const oldStock = kucun.shuliang;
-        const changeAmount = newStock - oldStock;
-        
-        if (changeAmount === 0) {
-            showWarning('库存未变化');
-            bootstrap.Modal.getInstance(document.getElementById('editStockModal')).hide();
-            return;
-        }
-        
-        // 显示加载状态
-        const saveBtn = $('#saveStockBtn');
-        const originalText = saveBtn.html();
-        saveBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>保存中...');
-        
-        // 使用事务API更新库存
-        dataManager.Transaction.updateStock({
-            kucunId: kucun.id,
-            shuliang: newStock,
-            text: adjustReason || "",
-            userId: localStorage.getItem('userId') || 1
-        })
-        .then(() => {
-            bootstrap.Modal.getInstance(document.getElementById('editStockModal')).hide();
-            showSuccess('库存更新成功');
-            loadData(); // 重新加载数据
-        })
-        .catch(error => {
-            console.error('库存更新失败:', error);
-            showError(error.message || '库存更新失败');
-        })
-        .finally(() => {
-            saveBtn.prop('disabled', false).html(originalText);
-        });
+        // 确保传递给模态框的kucun对象结构完整
+        modal.setModalName('kucun-edit-modal', { kucun })
+            .then(() => {
+                showSuccess('库存更新成功');
+                // 使用数据更新通知机制，而不是直接调用loadData
+                if (dataManager && typeof dataManager.triggerCallbacks === 'function') {
+                    dataManager.triggerCallbacks('kucun', 'update', [{id: kucun.id}]);
+                }
+            })
+            .catch((err) => {
+                // 用户关闭或取消时 err 可能为 { action: 'close' }，不提示错误
+                if (err && err.action === 'close') return;
+                console.error('库存编辑失败/取消:', err);
+            });
     }
     
     /**
@@ -330,14 +341,23 @@ $(document).ready(function() {
         saveBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>保存中...');
         
         // 使用事务API批量保存
-        dataManager.Transaction.batchUpdateDingdan_bancai({
+        dataManager.Transaction.batchUpdateDingdanBancai({
             updates: updates,
             userId: localStorage.getItem('userId') || 1,
             kucunId: kucun.id
         })
         .then(() => {
             showSuccess('保存成功');
-            loadData(); // 重新加载数据并清空修改记录
+            // 清空修改记录，避免重复保存
+            modifiedItems.clear();
+            updateSaveButton();
+            // 显式触发dingdan_bancai数据更新通知，确保所有页面都能接收到更新
+            // 不再需要显式调用loadData()，因为我们注册的回调会自动处理数据刷新
+            if (dataManager && typeof dataManager.triggerCallbacks === 'function') {
+                dataManager.triggerCallbacks('dingdan_bancai', 'update', updates);
+                // 同时也触发kucun的更新通知，因为库存分配关系发生了变化
+                dataManager.triggerCallbacks('kucun', 'update', [{id: kucun.id}]);
+            }
         })
         .catch(error => {
             console.error('批量保存失败:', error);
@@ -400,9 +420,38 @@ $(document).ready(function() {
         }, 3000);
     }
     
+    /**
+     * 打开创建新订单板材弹窗
+     */
+    function openCreateDingdanBancaiModal() {
+        // 使用全局modalElement
+        const modal = window.parent?.modalElement;
+        if (!modal) {
+            showError('未找到全局弹窗组件');
+            return;
+        }
+        
+        // 传递当前板材信息给弹窗
+        modal.setModalName('DingdanBancai-modal', { bancai: bancai })
+            .then((result) => {
+                if (result && result.success) {
+                    showSuccess('订单板材创建成功');
+                    // 刷新数据
+                    loadData();
+                }
+            })
+            .catch((err) => {
+                if (err && err.action === 'close') return;
+                console.error('订单板材创建失败:', err);
+                showError('订单板材创建失败');
+            });
+    }
+    
     // 绑定事件
-    $('#saveStockBtn').on('click', saveStock);
     $('#saveChangesBtn').on('click', saveAllChanges);
+    
+    // 绑定创建新订单板材按钮事件
+    $('#createDingdanBancaiBtn').on('click', openCreateDingdanBancaiModal);
     
     // 初始化数据
     loadData();

@@ -1,6 +1,7 @@
 package com.kucun.controller;
 
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kucun.Service.AppService;
 import com.kucun.Service.DynamicRepositoryService;
@@ -16,7 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import jakarta.validation.Valid;
+import javax.validation.Valid;
 
 @RestController
 @RequestMapping("/app")
@@ -29,6 +30,7 @@ public class AppController {
     @Autowired
     private ObjectMapper objectMapper;
     private  Map<String, Class<?>> ENTITY_MAP  ;
+    private DynamicRepositoryService dynamicRepositoryService;
     
     
 
@@ -41,6 +43,7 @@ public class AppController {
         this.ENTITY_MAP = dynamicRepositoryService.getStringClassMap();
         this.appService = appService;
         this.objectMapper = objectMapper;
+        this.dynamicRepositoryService = dynamicRepositoryService;
     }
     
  
@@ -55,18 +58,21 @@ public class AppController {
         @RequestParam(value = "since",required=false) 
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date since
     )  {
-        System.out.println();
-        System.out.println("since:"+since);
+
+
+        Information information = null;
         try {
               if(since == null)
-                    return appService.getAllData();
+                    information= appService.getAllData();
                 else
-                    return appService.getUpdatesSince(since);
+                    information= appService.getUpdatesSince(since);
         } catch (Exception e) {
          
             // TODO: handle exception
-            return Information.NewFail(e.getMessage());
+            information= Information.NewFail(e.getMessage());
         }
+     
+        return information;
     }
 
     
@@ -81,12 +87,21 @@ public class AppController {
         }
     }
     
+    @GetMapping("/status")
+    public Information status() {
+        try {
+            return Information.NewSuccess(dynamicRepositoryService.getServiceStatus());
+        } catch (Exception e) {
+            return Information.NewFail("状态查询失败: " + e.getMessage());
+        }
+    }
+
     @GetMapping("/all/{entityType}")
     public Information getEntityData(@PathVariable String entityType, 
             @RequestParam(value = "since",required=false) 
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date since) {
-        System.out.println();
-        System.out.println("entityType: " + entityType + ", since: " + since);
+
+
         try {
             if(since == null)
                 return appService.getEntityData(entityType.toLowerCase());

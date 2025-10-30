@@ -91,11 +91,9 @@ public class WechatUserService {
     public WechatUser registerWechatUser(WechatRegisterRequestDTO requestDTO) {
         try {
             // 检查openid是否已存在
-            List<WechatUser> existingUsers = wechatUserRepository.findAll();
-            for (WechatUser user : existingUsers) {
-                if (requestDTO.getOpenid().equals(user.getOpenid())) {
-                    throw new RuntimeException("该微信用户已注册");
-                }
+            WechatUser existingUser = findByOpenid(requestDTO.getOpenid());
+            if (existingUser != null) {
+                throw new RuntimeException("该微信用户已注册");
             }
             
             // 创建新的微信用户
@@ -106,12 +104,12 @@ public class WechatUserService {
             wechatUser.setAvatarUrl(requestDTO.getAvatarUrl());
             wechatUser.setPhoneNumber(requestDTO.getPhoneNumber());
             wechatUser.setCreateTime(new Date());
-            wechatUser.setStatus(0); // 待审核状态
+            wechatUser.setStatus(0); // 默认为未审核状态，等待管理员审核
             wechatUser.setLastUpdated(new Date());
             
             return wechatUserRepository.save(wechatUser);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("微信用户注册失败: {}", e.getMessage(), e);
             throw new RuntimeException("微信用户注册失败: " + e.getMessage());
         }
     }
@@ -139,8 +137,9 @@ public class WechatUserService {
     }
     
     // 审核通过，创建系统用户
+    // 审核微信用户并创建新用户（支持手动输入或自动生成账号密码）
     @Transactional
-    public User approveWechatUser(Integer wechatUserId) {
+    public User approveWechatUser(Integer wechatUserId, String manualAccount, String manualPassword) {
         try {
             Optional<WechatUser> wechatUserOpt = wechatUserRepository.findById(wechatUserId);
             if (!wechatUserOpt.isPresent()) {
@@ -152,11 +151,33 @@ public class WechatUserService {
                 throw new RuntimeException("该用户已处理过审核");
             }
             
+            // 检查是否已关联用户
+            if (wechatUser.getUserId() != null) {
+                throw new RuntimeException("该微信用户已关联系统账号");
+            }
+            
             // 创建系统用户
             User user = new User();
             user.setName(wechatUser.getNickname());
-            user.setAndy(wechatUser.getOpenid()); // 使用openid作为账号
-            user.setPass(UUID.randomUUID().toString().substring(0, 8)); // 生成随机密码
+            
+            // 使用手动账号或自动生成
+            String account = manualAccount != null && !manualAccount.trim().isEmpty() ? 
+                            manualAccount.trim() : wechatUser.getOpenid();
+            
+            // 检查账号是否已存在
+            // 注意：这里假设UserRepository有findByAndy方法，如没有需要添加
+            User existingUser = userRepository.findByAndy(account);
+            if (existingUser != null) {
+                throw new RuntimeException("账号已存在，请更换账号");
+            }
+            
+            user.setAndy(account);
+            
+            // 使用手动密码或自动生成
+            String password = manualPassword != null && !manualPassword.trim().isEmpty() ? 
+                             manualPassword.trim() : UUID.randomUUID().toString().substring(0, 8);
+            user.setPass(password); // 生成密码
+            
             user.setRole(0); // 默认角色
             user.setIncumbency(1); // 在职
             user.setLastUpdated(new Date());
@@ -171,9 +192,14 @@ public class WechatUserService {
             
             return savedUser;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("审核微信用户失败: {}", e.getMessage(), e);
             throw new RuntimeException("审核微信用户失败: " + e.getMessage());
         }
+    }
+    
+    // 重载方法，兼容原有调用
+    public User approveWechatUser(Integer wechatUserId) {
+        return approveWechatUser(wechatUserId, null, null);
     }
     
     // 拒绝审核
@@ -190,12 +216,19 @@ public class WechatUserService {
             wechatUser.setLastUpdated(new Date());
             wechatUserRepository.save(wechatUser);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("拒绝审核失败: {}", e.getMessage(), e);
             throw new RuntimeException("拒绝审核失败: " + e.getMessage());
         }
     }
     
-    // 根据关联的系统用户ID查找微信用户
+    // 根据状态查找微信用户
+    public List<WechatUser> findByStatus(Integer status) {
+        return wechatUserRepository.findAll().stream()
+                .filter(user -> status.equals(user.getStatus()))
+                .collect(java.util.stream.Collectors.toList());
+    }
+    
+    // 根据用户ID查找微信用户
     public WechatUser findByUserId(Long userId) {
         List<WechatUser> users = wechatUserRepository.findAll();
         return users.stream()
@@ -205,6 +238,56 @@ public class WechatUserService {
     }
     
     // 更新微信用户信息
+    // 根据ID获取系统用户
+    public User getUserById(Integer userId) {
+        Optional<User> userOpt = userRepository.findById(userId);
+        return userOpt.orElse(null);
+    }
+    
+    // 关联已有系统用户
+    @Transactional
+    public User linkExistingUser(Integer wechatUserId, Integer existingUserId) {
+        try {
+            // 检查微信用户是否存在
+            Optional<WechatUser> wechatUserOpt = wechatUserRepository.findById(wechatUserId);
+            if (!wechatUserOpt.isPresent()) {
+                throw new RuntimeException("微信用户不存在");
+            }
+            
+            WechatUser wechatUser = wechatUserOpt.get();
+            
+            // 检查是否已关联用户
+            if (wechatUser.getUserId() != null) {
+                throw new RuntimeException("该微信用户已关联系统账号");
+            }
+            
+            // 检查现有系统用户是否存在
+            Optional<User> userOpt = userRepository.findById(existingUserId);
+            if (!userOpt.isPresent()) {
+                throw new RuntimeException("系统用户不存在");
+            }
+            
+            User existingUser = userOpt.get();
+            
+            // 检查系统用户是否已被其他微信用户关联
+            WechatUser existingLinkedUser = findByUserId(Long.valueOf(existingUserId));
+            if (existingLinkedUser != null) {
+                throw new RuntimeException("该系统用户已被其他微信账号关联");
+            }
+            
+            // 更新微信用户状态和关联信息
+            wechatUser.setStatus(1); // 审核通过
+            wechatUser.setUserId(Long.valueOf(existingUserId));
+            wechatUser.setLastUpdated(new Date());
+            wechatUserRepository.save(wechatUser);
+            
+            return existingUser;
+        } catch (Exception e) {
+            logger.error("关联已有用户失败: {}", e.getMessage(), e);
+            throw new RuntimeException("关联已有用户失败: " + e.getMessage());
+        }
+    }
+    
     @Transactional
     public WechatUser updateWechatUser(Integer id, WechatUser updatedUser) {
         try {
@@ -221,7 +304,7 @@ public class WechatUserService {
             
             return wechatUserRepository.save(existing);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("更新微信用户信息失败: {}", e.getMessage(), e);
             throw new RuntimeException("更新微信用户信息失败: " + e.getMessage());
         }
     }

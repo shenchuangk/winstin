@@ -7,7 +7,12 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/dingdan.css"> <!-- 分离的CSS文件 -->
-    <style type="text/css">
+    <link rel="stylesheet" href="../css/responsive.css">
+    
+    <!-- 权限管理工具类 -->
+    <script src="../js/permissionUtil.js"></script>
+    
+   <style type="text/css">
     
             body {
             margin: 0;
@@ -25,6 +30,28 @@
             display: none; /* Chrome/Safari 隐藏滚动条 */
         }
     </style>
+    <script>
+        // 页面加载后初始化权限控制
+        $(document).ready(function() {
+            // 初始化页面权限
+            PermissionUtil.initPagePermissions({
+                // 订单页面需要订购权限
+                requiredPermission: PermissionUtil.PERMISSIONS.ORDER,
+                // 控制订单操作按钮的权限
+                elements: [
+                    { selector: '.add-order-btn', permission: PermissionUtil.PERMISSIONS.ORDER },
+                    { selector: '.edit-order-btn', permission: PermissionUtil.PERMISSIONS.ORDER },
+                    { selector: '.delete-order-btn', permission: PermissionUtil.PERMISSIONS.ORDER }
+                ],
+                // 添加权限检查事件
+                events: [
+                    { selector: '.add-order-btn', permission: PermissionUtil.PERMISSIONS.ORDER },
+                    { selector: '.edit-order-btn', permission: PermissionUtil.PERMISSIONS.ORDER },
+                    { selector: '.delete-order-btn', permission: PermissionUtil.PERMISSIONS.ORDER }
+                ]
+            });
+        });
+    </script>
 </head>
 <body>
     <div class="container-fluid">
@@ -181,23 +208,7 @@
         </div>
     </div>
 
-    <!-- 板材详情模态框 -->
-    <div class="modal fade" id="materialDetailModal" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">板材详情</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body" id="materialDetailContent">
-                    <!-- 详情内容将通过JS填充 -->
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- 板材详情统一改为 components 弹窗，通过 material-detail-modal 打开 -->
 	
 
     <!-- 脚本引入 -->

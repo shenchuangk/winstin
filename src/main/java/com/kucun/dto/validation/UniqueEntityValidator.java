@@ -4,11 +4,11 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.FlushModeType;
-import jakarta.persistence.Query;
-import jakarta.validation.ConstraintValidator;
-import jakarta.validation.ConstraintValidatorContext;
+import javax.persistence.EntityManager;
+import javax.persistence.FlushModeType;
+import javax.persistence.Query;
+import javax.validation.ConstraintValidator;
+import javax.validation.ConstraintValidatorContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -93,6 +93,21 @@ public class UniqueEntityValidator implements ConstraintValidator<UniqueEntity, 
                     fieldValues.put(fieldName, value);
                 }
             }
+
+            // 若所有唯一性字段均为 null，则跳过唯一校验（符合业务：全空不参与唯一性）
+            boolean allNull = true;
+            for (String fieldName : fields) {
+                if (fieldValues.get(fieldName) != null) {
+                    allNull = false;
+                    break;
+                }
+            }
+            if (allNull) {
+                if (log.isDebugEnabled()) {
+                    log.debug("Skip unique check: all unique fields are null for {}.", entityClass.getSimpleName());
+                }
+                return true;
+            }
             
             // 构建JPQL查询
             StringBuilder jpql = new StringBuilder("SELECT COUNT(e) FROM ")
@@ -118,6 +133,18 @@ public class UniqueEntityValidator implements ConstraintValidator<UniqueEntity, 
                 }
             }
             
+            // 若存在逻辑删除标识，排除已删除数据
+            boolean hasDeleted = false;
+            try {
+                getField(entityClass, "deleted");
+                hasDeleted = true;
+            } catch (NoSuchFieldException ignore) {
+                // 无 deleted 字段则忽略
+            }
+            if (hasDeleted) {
+                jpql.append(" AND e.deleted = false");
+            }
+
             // 排除自身（更新操作）
             Field idField = getField(entityClass, "id");
             idField.setAccessible(true);
@@ -144,8 +171,21 @@ public class UniqueEntityValidator implements ConstraintValidator<UniqueEntity, 
                 if (idValue != null) {
                     query.setParameter("id", idValue);
                 }
+
+                if (log.isDebugEnabled()) {
+                    log.debug("Unique check on {} id={} fields={} values={} jpql={}",
+                            entityClass.getSimpleName(),
+                            idValue,
+                            String.join(",", fields),
+                            fieldValues,
+                            jpql.toString());
+                }
                 
                 Long count = (Long) query.getSingleResult();
+
+                if (log.isDebugEnabled()) {
+                    log.debug("Unique check result: count={}", count);
+                }
                 return count == 0;
             } finally {
                 // 恢复原来的FlushMode

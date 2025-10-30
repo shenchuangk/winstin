@@ -22,6 +22,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint("/ws").withSockJS();
+        // 配置WebSocket端点，设置不创建会话cookie，避免在响应提交后尝试创建会话
+        registry.addEndpoint("/ws")
+                .withSockJS()
+                .setSessionCookieNeeded(false); // 关键修改：不需要会话cookie
     }
 }

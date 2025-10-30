@@ -1,8 +1,12 @@
 /**
  * 订单弹窗配置
  */
-export const dingdanModalConfig = {
+export const ModalConfig = {
   title: '订单管理',
+  buttons: [
+    { key: 'cancel', text: '取消', className: 'btn btn-cancel', action: 'close' },
+    { key: 'submit', text: '确认保存', className: 'btn btn-submit', action: 'submit' }
+  ],
   config: [
     {
       field: 'number',
@@ -40,3 +44,6 @@ export const dingdanModalConfig = {
     }
   }
 };
+
+// 导出modal-registry需要的配置对象
+export default ModalConfig;

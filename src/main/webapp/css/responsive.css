@@ -1,0 +1,245 @@
+/* 响应式设计基础样式 */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* 移动优先设计 */
+.container {
+    width: 100%;
+    padding-right: 15px;
+    padding-left: 15px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+/* 小屏幕（手机） */
+@media (max-width: 767px) {
+    /* 调整表格显示 */
+    table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+    
+    /* 调整按钮大小 */
+    button, .btn {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+    
+    /* 调整输入框大小 */
+    input, select, textarea {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 10px;
+    }
+    
+    /* 调整导航菜单 */
+    .nav-menu {
+        flex-direction: column;
+    }
+    
+    /* 调整卡片布局 */
+    .card {
+        margin-bottom: 15px;
+    }
+    
+    /* 隐藏在手机上不需要显示的元素 */
+    .hide-mobile {
+        display: none !important;
+    }
+    
+    /* 调整标题大小 */
+    h1 { font-size: 1.3em; }
+    h2 { font-size: 1.1em; }
+    h3 { font-size: 1em; }
+    
+    /* 调整侧边栏 */
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        margin-bottom: 20px;
+    }
+    
+    /* 调整主内容区域 */
+    .main-content {
+        width: 100%;
+        padding: 10px;
+    }
+    
+    /* iframe容器滚动优化 */
+    .frame-main {
+        width: 100%;
+        height: auto;
+        min-height: calc(100vh - 60px);
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scroll-behavior: smooth;
+        scrollbar-width: thin;
+    }
+    
+    /* iframe自身样式优化 */
+    #iframeid {
+        width: 100%;
+        height: auto !important;
+        min-height: 100vh;
+        overflow: visible !important;
+    }
+}
+
+/* 中等屏幕（平板） */
+@media (min-width: 768px) and (max-width: 991px) {
+    .container {
+        max-width: 720px;
+    }
+    
+    /* 调整侧边栏和主内容的布局 */
+    .sidebar {
+        width: 100%;
+        height: auto;
+        margin-bottom: 20px;
+    }
+    
+    .main-content {
+        width: 100%;
+    }
+}
+
+/* 大屏幕（桌面） */
+@media (min-width: 992px) {
+    .container {
+        max-width: 960px;
+    }
+    
+    /* 恢复原始布局 */
+    .sidebar {
+        width: 250px;
+        height: calc(100vh - 60px);
+    }
+    
+    .main-content {
+        width: calc(100% - 250px);
+    }
+}
+
+/* 超大屏幕 */
+@media (min-width: 1200px) {
+    .container {
+        max-width: 1140px;
+    }
+}
+
+/* 通用响应式调整 */
+img, embed, object, video {
+    max-width: 100%;
+    height: auto;
+}
+
+/* 确保模态框在小屏幕上正常显示 */
+.modal {
+    max-width: 100%;
+    margin: 0;
+    padding: 15px;
+}
+
+.modal-content {
+    width: 100%;
+    margin: 0;
+}
+
+/* 调整表单布局 */
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-control {
+    width: 100%;
+}
+
+/* 调整按钮组 */
+.btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+/* 调整分页组件 */
+.pagination {
+    flex-wrap: wrap;
+}
+
+/* 调整导航栏 */
+.navbar {
+    position: relative;
+    min-height: 50px;
+}
+
+/* 汉堡菜单按钮 */
+.toggle-menu {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    padding: 10px;
+}
+
+@media (max-width: 767px) {
+    .toggle-menu {
+        display: block;
+    }
+}
+
+/* 确保表格内容在小屏幕上不会溢出 */
+.table-responsive {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    -ms-overflow-style: -ms-autohiding-scrollbar;
+}
+
+/* 调整表格单元格间距 */
+.table td,
+.table th {
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+/* 调整表格标题大小 */
+.table thead th {
+    font-size: 13px;
+}
+
+/* 调整输入框和选择框在小屏幕上的宽度 */
+@media (max-width: 767px) {
+    .form-control,
+    .input-group,
+    .input-group-addon,
+    .input-group-btn {
+       /* width: 100%;*/
+        margin-bottom: 5px;
+    }
+    
+    /* 确保页面可以完全滚动 */
+    html, body {
+        height: auto !important;
+        min-height: 100%;
+        overflow: visible !important;
+    }
+    
+    /* 调整框架主体布局 */
+    .frame-body {
+        display: block !important;
+        height: auto !important;
+        min-height: calc(100vh - 60px);
+    }
+}

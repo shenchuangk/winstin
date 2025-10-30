@@ -122,42 +122,80 @@ async function https(url,data,callback,flag){
 
 
     // 登录按钮点击事件
-    function login(datas) {
-    	  var data = {}
-    	    datas.each(function(a, element) {
-    	        data[$(element).attr('name')] = $(element).val()
-    	    })
-         
-
-            https('../users/login', data, function(data) {
-    	    	
-    	        if ( data && data.name) {
-    	        
-    	            // 保存登录状态到localStorage
-    	            localStorage.setItem("name", data.name);
-    	            localStorage.setItem("role", data.role);
-    	            localStorage.setItem("userId", data.id);
-    	            localStorage.setItem("logindate", new Date());
-    	            localStorage.setItem("isLoggedIn", "true");
-    	      
-    	            // 跳转到主页面
-    	            window.location.href = 'index.html';
-    	        	
-    	        } else {
-                         // 保存登录状态到localStorage
-    	           
-    	            alert("登录失败，请检查用户名和密码！");
-    	        }
-            },function(){
-    	     localStorage.setItem("name", "超管");
-    	            localStorage.setItem("role", 3);
-    	            localStorage.setItem("userId", 1);
-    	            localStorage.setItem("logindate", new Date());
-    	            localStorage.setItem("isLoggedIn", "true");
-    	      
-    	            // 跳转到主页面
-    	            window.location.href = 'index.html';
-    	    })
+    function login() {
+        // 获取表单数据，注意字段名与后端对应
+        const andy = $('input[name="andy"]').val();
+        const pass = $('input[name="pass"]').val();
+        
+        if (!andy || !pass) {
+            showValidate($('input[name="andy"]'));
+            showValidate($('input[name="pass"]'));
+            return;
+        }
+        
+        // 显示加载状态
+        $('.login100-form-btn').prop('disabled', true).text('登录中...');
+        
+        // 调用后端登录API
+        $.ajax({
+            url: './users/login',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ andy: andy, pass: pass }),
+            success: function(response) {
+                // 处理成功响应
+                if (response.status === 200 && response.data) {
+                    const user = response.data;
+                    
+                    // 保存用户信息到localStorage
+                    localStorage.setItem('name', user.name || user.andy);
+                    localStorage.setItem('role', user.role.toString());
+                    localStorage.setItem('userId', user.id.toString());
+                    localStorage.setItem('loginTime', new Date().getTime());
+                    
+                    // 根据角色设置用户角色名称
+                    let userRoleName = '普通用户';
+                    if (user.role === 31) {
+                        userRoleName = '管理员';
+                    } else if (user.role === 1) {
+                        userRoleName = '普通用户';
+                    } else if (user.role === 2) {
+                        userRoleName = '生产人员';
+                    } else if (user.role === 4) {
+                        userRoleName = '采购人员';
+                    } else if (user.role === 8) {
+                        userRoleName = '仓库人员';
+                    }
+                    localStorage.setItem('userRoleName', userRoleName);
+                    localStorage.setItem('isLoggedIn', 'true');
+                    
+                    // 跳转到主页面
+                    window.location.href = 'index.html';
+                } else {
+                    alert(response.message || '登录失败，请重试');
+                    $('.login100-form-btn').prop('disabled', false).text('登 录');
+                }
+            },
+            error: function(xhr, status, error) {
+                // 处理错误响应
+                let errorMsg = '登录失败，请检查网络连接';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.status === 401) {
+                    errorMsg = '用户名或密码错误';
+                } else if (xhr.status === 500) {
+                    errorMsg = '服务器错误，请稍后重试';
+                }
+                alert(errorMsg);
+                $('.login100-form-btn').prop('disabled', false).text('登 录');
+            }
+        });
+    };
+    
+    // 为了兼容性，保留原有的ID选择器支持
+    function loginCompatibility(inputArray) {
+        // 先尝试使用新的方式
+        login();
     };
 
     // 注销按钮点击事件

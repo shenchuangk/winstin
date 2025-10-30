@@ -1,8 +1,12 @@
 /**
  * 生产消耗弹窗配置
  */
-export const shengchanXiaohaoModalConfig = {
+export const ModalConfig = {
   title: '生产消耗记录',
+  buttons: [
+    { key: 'cancel', text: '取消', className: 'btn btn-cancel', action: 'close' },
+    { key: 'submit', text: '确认消耗', className: 'btn btn-submit', action: 'submit' }
+  ],
   config: [
     {
       field: 'dingdan',
@@ -129,3 +133,7 @@ export const shengchanXiaohaoModalConfig = {
     }
   }
 };
+
+// 导出modal-registry需要的配置对象
+
+export default ModalConfig;

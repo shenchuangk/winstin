@@ -12,6 +12,8 @@ import com.kucun.entity.Information;
 import com.kucun.entity.User;
 import com.kucun.repository.UserRepository;
 
+import java.util.Map;
+
 
 
 
@@ -35,7 +37,28 @@ public class UserController {
 			return Information.NewFail("账号密码不匹配");
 		}
     	
-    	
+    }
+    
+    /**
+     * 修改密码接口
+     * @param requestData 包含userId、oldPassword和newPassword的请求数据
+     * @return 操作结果
+     */
+    @PostMapping(value="/changePassword")
+    public Information changePassword(@RequestBody Map<String, Object> requestData) {
+        try {
+            // 从请求数据中获取参数
+            Integer userId = Integer.valueOf(requestData.get("userId").toString());
+            String oldPassword = requestData.get("oldPassword").toString();
+            String newPassword = requestData.get("newPassword").toString();
+            
+            // 调用服务层方法更新密码
+            userService.updatePassword(userId, oldPassword, newPassword);
+            
+            return Information.NewSuccess("密码修改成功");
+        } catch (Exception e) {
+            return Information.NewFail(e.getMessage());
+        }
     }
    
 }

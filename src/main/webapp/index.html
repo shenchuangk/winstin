@@ -1,4 +1,4 @@
-﻿﻿<!DOCTYPE html>
+﻿﻿﻿﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -8,19 +8,103 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap-icons.css">
     <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/responsive.css">
     <!-- Select2 CSS -->
     <link rel="stylesheet" href="assets/css/select2.min.css">
     <link rel="stylesheet" href="assets/css/select2-bootstrap-5-theme.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+  <script src="assets/js/sockjs.min.js"></script>
+    <script src="assets/js/stomp.min.js"></script>
+    <script src="assets/js/local-storage.js"></script>
   <style type="text/css">
+/* 全局样式调整，确保基础滚动正常 */
+html, body {
+    height: 100%;
+    overflow: hidden; /* 防止整个页面滚动 */
+}
 
-/* 在你的 main.css 或内联样式中添加 */
+/* iframe基础样式 */
 #iframeid {
     width: 100%;
     height: 100%;
     border: none;
     overflow: hidden; /* 禁止 iframe 自身显示滚动条 */
+    visibility: hidden; /* 初始隐藏iframe */
+}
+
+/* 等待遮蔽层样式 */
+#loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.9);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    font-size: 18px;
+    color: #333;
+}
+
+#loading-spinner {
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #3498db;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin-bottom: 20px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+#loading-message {
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* 响应式调整，确保手机端可以完整滚动 */
+@media (max-width: 767px) {
+    /* 确保body和html允许内部元素滚动 */
+    html, body {
+        overflow: visible;
+        height: auto;
+        min-height: 100%;
+    }
+    
+    /* 允许frame-body适应内容高度 */
+    .frame-body {
+        display: block;
+        height: auto;
+        min-height: 100vh;
+    }
+    
+    /* 增强主内容区域滚动体验 */
+    .frame-main {
+        width: 100%;
+        overflow-y: auto; /* 允许主内容区域垂直滚动 */
+        -webkit-overflow-scrolling: touch; /* 为iOS设备提供平滑滚动 */
+        height: auto;
+        min-height: 100vh;
+        scroll-behavior: smooth;
+    }
+    
+    /* 确保iframe可以完全显示所有内容 */
+    #iframeid {
+        min-height: 100vh;
+        height: auto;
+        overflow: visible;
+    }
+    
+    /* 手机端加载遮罩调整 */
+    #loading-overlay {
+        font-size: 16px;
+    }
 }
 </style>
 </head>
@@ -60,48 +144,93 @@
                 <li><a href="main/bancai.html" target="main">板材查询</a></li>
                 <li><a href="main/tianjia.html" target="main">订单板材录入</a></li>
                 <li><a href="main/shengchan.html" target="main">生产消耗管理</a></li>
+                <li><a href="main/jinhuo-query.html" target="main">库存变动查询</a></li>
                 <li><a href="main/Guanli.html" target="main">人员管理</a></li>
             </ul>
         </div>
         <div class="frame-main">
-            <iframe id="iframeid" name="main" src="main/test.html"></iframe>
+            <!-- 等待遮蔽层 -->
+            <div id="loading-overlay">
+                <div id="loading-spinner"></div>
+                <div id="loading-message">
+                    <p>正在同步数据，请稍候...</p>
+                    <p id="sync-status">第一次打开等待数据同步</p>
+                </div>
+            </div>
+            <iframe id="iframeid" name="main" src=""></iframe>
         </div>
     </div>
 <custom-form-modal></custom-form-modal>
     <script src="./js/jquery-3.2.1.min.js"></script>
-    <script src="js/main2.js"></script>
+   <script type="module">
+// 共享的DataManager类
+  import { DataManager } from './data/DataManager.js';
+  
+  // 确保DOM内容加载完成
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      // 更新加载状态信息
+      const updateLoadingStatus = (message) => {
+        const statusElement = document.getElementById('sync-status');
+        if (statusElement) {
+          statusElement.textContent = message;
+        }
+      };
+      
+      updateLoadingStatus('正在初始化数据管理器...');
+      
+      // 创建实例并挂载到window
+      // 移除第二个参数，因为DataManager构造函数已经修改
+      window.dataManager = new DataManager(new URL('.', window.location.href).href.replace(/\/$/, ''));
+      
+      updateLoadingStatus('正在检查本地数据...');
+      
+      // 初始化数据 - 确保数据加载完成
+      await window.dataManager.initialize();
+      
+      console.log('Data Manager initialized successfully');
+      
+      // 数据同步完成，显示iframe
+      updateLoadingStatus('数据同步完成，正在加载页面...');
+      
+      setTimeout(() => {
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const iframe = document.getElementById('iframeid');
+        
+        // 设置iframe源并显示
+        iframe.src = 'main/test.html';
+        iframe.style.visibility = 'visible';
+        
+        // 隐藏加载遮罩
+        if (loadingOverlay) {
+          loadingOverlay.style.display = 'none';
+        }
+        
+        // 设置iframe通信
+        iframe.onload = () => {
+          // 通知iframe数据已准备好
+          iframe.contentWindow.postMessage('DataManagerReady', '*');
+        };
+      }, 500); // 短暂延迟，让用户看到完成信息
+      
+    } catch (error) {
+      console.error('Failed to initialize DataManager:', error);
+      const statusElement = document.getElementById('sync-status');
+      if (statusElement) {
+        statusElement.innerHTML = `数据同步失败，请刷新页面重试<br/>错误: ${error.message}`;
+      }
+    }
+  });
+
+</script>
     <!-- Select2 JS -->
     <script src="assets/js/select2.min.js"></script>
     <script src="assets/js/select2-zh-CN.js"></script>
     <script src="components/custom-form-modal/custom-form-modal.js" type="module"></script>
-    <script type="module">
-// 共享的DataManager类
-  import { DataManager } from './data/DataManager.js?';
   
-  document.addEventListener('DOMContentLoaded', async () => {
-    try {
-      // 创建实例并挂载到window
-      window.dataManager = new DataManager(window.location.origin);
-      
-      // 初始化数据
-      await window.dataManager.fetchAll();
-      console.log('Data Manager initialized successfully');
-      
-      // 设置iframe通信
-      const iframe = document.getElementById('iframeid');
-      iframe.onload = () => {
-        // 通知iframe数据已准备好
-        iframe.contentWindow.postMessage('DataManagerReady', '*');
-      };
-      
-      // 如果iframe已经加载，立即发送消息
-      if (iframe.contentDocument.readyState === 'complete') {
-        iframe.contentWindow.postMessage('DataManagerReady', '*');
-      }
-    } catch (error) {
-      console.error('Failed to initialize DataManager:', error);
-    }
-  });
-</script>
+
+
+
+   <script src="js/main2.js"></script>
 </body>
 </html>

@@ -18,7 +18,8 @@ let dataManager=null;
     // 新增变量定义
     const $bancaiSelect = $('#bancaiSelect');
     const $addBancaiBtn = $('#addBancaiBtn');
-    const $modal=$('custom-form-modal').length>0?$('custom-form-modal'):window.parent.$('custom-form-modal');
+    // 使用全局modalElement
+    const $modal = window.parent?.modalElement ? $(window.parent.modalElement) : $('custom-form-modal');
   
     
     // 存储当前选中的实体ID（使用正确的层级关系）
@@ -40,6 +41,20 @@ $(document).ready(function() {
     } else {
         // 否则请求父窗口准备DataManager
         window.parent.postMessage('RequestDataManager', '*');
+    }
+});
+
+// 监听父窗口消息，DataManager 就绪或数据更新时刷新页面数据
+window.addEventListener('message', function(event) {
+    if (event.source === window.parent && (event.data === 'DataManagerReady' || event.data === 'DataUpdated')) {
+        if (window.parent && window.parent.dataManager) {
+            try {
+                if (typeof refreshDingdanList === 'function') refreshDingdanList();
+                if (typeof refreshBancaiList === 'function') refreshBancaiList();
+            } catch (e) {
+                console.warn('刷新数据时发生异常:', e);
+            }
+        }
     }
 });
 

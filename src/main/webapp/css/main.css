@@ -128,7 +128,7 @@ body {
     display: none;
 }
 
-.user-dropdown.show {
+.user-dropdown.active {
     display: block;
 }
 
@@ -184,6 +184,37 @@ body {
     
     .frame-main {
         padding: 10px;
+    }
+}
+
+/* 移动端优化，确保可以完整滚动 */
+@media (max-width: 767px) {
+    html, body {
+        height: auto;
+        min-height: 100%;
+        overflow: visible;
+    }
+    
+    .frame-body {
+        display: block;
+        height: auto;
+        min-height: calc(100vh - 60px);
+    }
+    
+    .frame-main {
+        width: 100%;
+        height: auto;
+        min-height: calc(100vh - 60px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        scroll-behavior: smooth;
+    }
+    
+    #iframeid {
+        width: 100%;
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
     }
 }
 

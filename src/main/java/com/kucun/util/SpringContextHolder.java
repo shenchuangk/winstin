@@ -30,7 +30,6 @@ public class SpringContextHolder implements ApplicationContextAware {
     public void setApplicationContext(ApplicationContext context) throws BeansException {
         if (SpringContextHolder.applicationContext == null) {
             SpringContextHolder.applicationContext = context;
-            System.out.println("SpringContextHolder初始化成功，ApplicationContext已注入");
         }
     }
     
@@ -81,7 +80,6 @@ public class SpringContextHolder implements ApplicationContextAware {
      */
     public static void publishEvent(Object event) {
         if (applicationContext == null) {
-            System.err.println("SpringContextHolder未初始化，ApplicationContext为null，无法发布事件");
             return;
         }
         applicationContext.publishEvent(event);

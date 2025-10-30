@@ -17,13 +17,29 @@ import java.util.HashMap;
 
 public class FullEntitySerializer extends JsonSerializer {
 
-    // 解包Hibernate代理对象
+    // 解包Hibernate代理对象：不强制初始化，避免 LazyInitializationException
     private Object unproxy(Object value) {
         if (value instanceof HibernateProxy) {
             LazyInitializer initializer = ((HibernateProxy) value).getHibernateLazyInitializer();
-            return initializer.getImplementation();
+            if (!initializer.isUninitialized()) {
+                // 只有在已初始化的情况下才获取目标对象
+                return initializer.getImplementation();
+            }
         }
         return value;
+    }
+
+    // 安全读取实体或代理的ID（不初始化代理）
+    private Integer safeGetId(Object value) {
+        if (value instanceof HibernateProxy) {
+            LazyInitializer initializer = ((HibernateProxy) value).getHibernateLazyInitializer();
+            Object id = initializer.getIdentifier();
+            return (id instanceof Number) ? ((Number) id).intValue() : null;
+        }
+        if (value instanceof EntityBasis) {
+            return ((EntityBasis) value).getId();
+        }
+        return null;
     }
 
     @Override
@@ -44,8 +60,6 @@ public class FullEntitySerializer extends JsonSerializer {
     }
 
     private void handleSingleEntityBasis(EntityBasis entity, JsonGenerator gen, SerializerProvider provider) throws IOException {
-        // 解包代理对象
-        entity = (EntityBasis) unproxy(entity);
         gen.writeStartObject();
         List<Field> fields = getAllFields(entity.getClass());
         for (Field field : fields) {
@@ -56,15 +70,19 @@ public class FullEntitySerializer extends JsonSerializer {
             }
             try {
                 Object fieldValue = field.get(entity);
-                // 解包字段值
-                fieldValue = unproxy(fieldValue);
+                // 不初始化代理，安全序列化
                 if (fieldValue != null && fieldValue.getClass().getName().startsWith("java.lang.reflect")) {
                     continue;
                 }
-                if (fieldValue instanceof EntityBasis) {
-                    Map<String, Object> map = new HashMap<>();
-                    map.put("id", ((EntityBasis) fieldValue).getId());
-                    gen.writeObjectField(fieldName, map);
+                if (fieldValue instanceof HibernateProxy || fieldValue instanceof EntityBasis) {
+                    Integer id = safeGetId(fieldValue);
+                    if (id != null) {
+                        Map<String, Object> map = new HashMap<>();
+                        map.put("id", id);
+                        gen.writeObjectField(fieldName, map);
+                    } else {
+                        gen.writeObjectField(fieldName, null);
+                    }
                 } else if (fieldValue instanceof List) {
                     handleEntityBasisListField((List) fieldValue, fieldName, gen);
                 } else {
@@ -92,10 +110,14 @@ public class FullEntitySerializer extends JsonSerializer {
         }
         gen.writeStartArray();
         for (Object item : list) {
-            // 解包列表中的每个元素
-            item = unproxy(item);
+            // 不初始化代理，逐项安全序列化
             if (item instanceof EntityBasis) {
                 handleSingleEntityBasis((EntityBasis) item, gen, provider);
+            } else if (item instanceof HibernateProxy) {
+                Integer id = safeGetId(item);
+                gen.writeStartObject();
+                if (id != null) gen.writeNumberField("id", id);
+                gen.writeEndObject();
             } else {
                 provider.defaultSerializeValue(item, gen);
             }
@@ -105,25 +127,30 @@ public class FullEntitySerializer extends JsonSerializer {
 
     // 修改点2: 处理实体类中的列表字段
     private void handleEntityBasisListField(List list, String fieldName, JsonGenerator gen) throws IOException {
+        // 处理集合字段，如果集合不为空则序列化内容
         gen.writeFieldName(fieldName);
-        // 直接写入空数组 [] 如果列表为null
-        if (list == null) {
+        if (list == null || list.isEmpty()) {
             gen.writeStartArray();
             gen.writeEndArray();
-            return;
-        }
-        // 处理非null列表
-        gen.writeStartArray();
-        for (Object item : list) {
-            // 解包列表中的每个元素
-            item = unproxy(item);
-            if (item instanceof EntityBasis) {
-                gen.writeStartObject();
-                gen.writeNumberField("id", ((EntityBasis) item).getId());
-                gen.writeEndObject();
+        } else {
+            gen.writeStartArray();
+            for (Object item : list) {
+                if (item instanceof EntityBasis) {
+                       Integer id = safeGetId(item);
+                    gen.writeStartObject();
+                    if (id != null) gen.writeNumberField("id", id);
+                    gen.writeEndObject();
+                } else if (item instanceof HibernateProxy) {
+                    Integer id = safeGetId(item);
+                    gen.writeStartObject();
+                    if (id != null) gen.writeNumberField("id", id);
+                    gen.writeEndObject();
+                } else {
+                    gen.writeObject(item);
+                }
             }
+            gen.writeEndArray();
         }
-        gen.writeEndArray();
     }
 
     private List<Field> getAllFields(Class<?> type) {

@@ -55,9 +55,8 @@ class TransactionApi {
    * 库存编辑事务
    * @param {Object} params - 事务参数
    * @param {Number} params.kucunId - 库存ID
-   * @param {Number} params.newStock - 新的库存数量
-   * @param {Number} params.oldStock - 原库存数量
-   * @param {String} params.note - 备注信息
+   * @param {Number} params.shuliang - 新的库存数量
+   * @param {String} params.text - 备注信息
    * @param {Number} params.userId - 用户ID
    * @returns {Promise} 操作结果
    */
@@ -80,7 +79,7 @@ class TransactionApi {
    * @returns {Promise} 操作结果
    */
   async batchUpdateDingdanBancai(params) {
-    return this.execute('batchUpdateDingdanBancai', params);
+    return this.execute('batchUpdateDingdan_bancai', params);
   }
 
   /**
@@ -89,7 +88,7 @@ class TransactionApi {
    * @returns {Promise} 操作结果
    */
   async submitDingdanBancai(params) {
-    return this.execute('submitDingdanBancai', params);
+    return this.execute('submitDingdan_bancai', params);
   }
 
   /**
@@ -98,7 +97,7 @@ class TransactionApi {
    * @returns {Promise} 操作结果
    */
   async consumeDingdanBancai(params) {
-    return this.execute('consumeDingdanBancai', params);
+    return this.execute('consumeDingdan_bancai', params);
   }
 
   /**
@@ -108,6 +107,22 @@ class TransactionApi {
    */
   async 采购DingdanBancai(params) {
     return this.execute('采购DingdanBancai', params);
+  }
+
+  /**
+   * 从库存未分配数量中创建dingdan_bancai记录
+   * @param {Object} params - 事务参数
+   * @param {Number} params.dingdanId - 订单ID
+   * @param {Number} params.chanpinId - 产品ID
+   * @param {Number} params.zujianId - 组件ID
+   * @param {Number} params.bancaiId - 板材ID
+   * @param {Number} params.shuliang - 需要分配的数量
+   * @param {Number} params.userId - 用户ID
+   * @param {String} params.text - 备注信息
+   * @returns {Promise} 操作结果
+   */
+  async createDingdanBancaiFromUnassigned(params) {
+    return this.execute('createDingdanBancaiFromUnassigned', params);
   }
 
   /**

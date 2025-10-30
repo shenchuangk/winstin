@@ -107,15 +107,17 @@ public class UserService {
                 
                 // 验证密码（支持明文和BCrypt加密）
                 if (isPasswordValid(pass, user.getPass())) {
-                    // 更新最后登录时间
-                    user.setLastUpdated(new Date());
+                    // 更新最后登录时间和最后更新时间
+                    Date now = new Date();
+                    user.setLastLoginTime(now);
+                    user.setLastUpdated(now);
                     userRepository.save(user);
                     return user;
                 }
             }
             return null;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("登录失败: {}", e.getMessage(), e);
             throw new RuntimeException("登录失败: " + e.getMessage());
         }
     }
@@ -159,7 +161,7 @@ public class UserService {
             
             return userRepository.save(user);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("创建用户失败: {}", e.getMessage(), e);
             throw new RuntimeException("创建用户失败: " + e.getMessage());
         }
     }
@@ -185,7 +187,7 @@ public class UserService {
             user.setLastUpdated(new Date());
             userRepository.save(user);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("更新密码失败: {}", e.getMessage(), e);
             throw new RuntimeException("更新密码失败: " + e.getMessage());
         }
     }
@@ -207,7 +209,7 @@ public class UserService {
             
             return newPassword;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("重置密码失败: {}", e.getMessage(), e);
             throw new RuntimeException("重置密码失败: " + e.getMessage());
         }
     }
@@ -231,7 +233,7 @@ public class UserService {
             user.setLastUpdated(new Date());
             userRepository.save(user);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("更新用户状态失败: {}", e.getMessage(), e);
             throw new RuntimeException("更新用户状态失败: " + e.getMessage());
         }
     }
@@ -250,7 +252,7 @@ public class UserService {
             user.setLastUpdated(new Date());
             userRepository.save(user);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("更新用户角色失败: {}", e.getMessage(), e);
             throw new RuntimeException("更新用户角色失败: " + e.getMessage());
         }
     }

@@ -1,8 +1,12 @@
 /**
  * 材质弹窗配置
  */
-export const caizhiModalConfig = {
+export const ModalConfig = {
   title: '材质管理',
+  buttons: [
+    { key: 'cancel', text: '取消', className: 'btn btn-cancel', action: 'close' },
+    { key: 'submit', text: '确认添加', className: 'btn btn-submit', action: 'submit' }
+  ],
   config: [
     {
       field: 'name',
@@ -27,3 +31,6 @@ export const caizhiModalConfig = {
     }
   }
 };
+
+// 导出modal-registry需要的配置对象
+export default ModalConfig

@@ -138,11 +138,57 @@
   text-align: right;
 }
 
-/* 复选框和单选框 */
-.form-input[type="checkbox"],
-.form-input[type="radio"] {
-  width: auto;
+/* 复选框样式 */
+.form-input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  vertical-align: middle;
   margin-right: 8px;
+  accent-color: #007bff;
+}
+
+.form-input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* 单选框样式 */
+.form-input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  vertical-align: middle;
+  margin-right: 8px;
+  accent-color: #007bff;
+}
+
+/* 复选框组样式 */
+.checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.checkbox-group .checkbox-option {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.checkbox-group .checkbox-option input[type="checkbox"] {
+  margin-right: 8px;
+}
+
+.checkbox-group .checkbox-option label {
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 0;
+}
+
+.checkbox-group .checkbox-option input[type="checkbox"]:disabled + label {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 /* 选择框 */
@@ -183,6 +229,60 @@
 .button-cell {
   width: 80px;
   text-align: center;
+}
+
+/* 响应式表单单元格样式 */
+.label-cell,
+.input-cell {
+  transition: all 0.3s ease;
+}
+
+/* 移动设备表单布局优化 */
+@media (max-width: 768px) {
+  /* 增强触摸反馈 */
+  .btn,
+  .form-input,
+  .btn-close {
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  
+  /* 按钮按下效果 */
+  .btn:active,
+  .btn-close:active {
+    opacity: 0.8;
+    transform: scale(0.98);
+  }
+  
+  /* 优化表单间距 */
+  .form-container tr {
+    margin-bottom: 15px;
+  }
+  
+  /* 增加输入框和标签的对比度 */
+  .form-input {
+    border-color: #ccc;
+    background-color: #fff;
+  }
+  
+  .form-input:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+  }
+}
+
+/* 平板设备优化 */
+@media (min-width: 768px) and (max-width: 991px) {
+  .custom-form-modal {
+    width: 90%;
+    max-width: 650px;
+  }
+  
+  .modal-header,
+  .form-content,
+  .modal-footer {
+    padding: 15px 20px;
+  }
 }
 
 .form-button {
@@ -248,6 +348,7 @@
   .custom-form-modal {
     width: 95%;
     margin: 10px;
+    max-height: 85vh;
   }
   
   .modal-header,
@@ -258,37 +359,89 @@
   
   .form-container td {
     padding: 8px 4px;
+    display: block;
+    width: 100%;
   }
   
   .form-label {
-    min-width: 60px;
-    font-size: 13px;
+    min-width: 100%;
+    font-size: 14px;
+    margin-bottom: 4px;
+    padding-right: 0;
   }
   
   .form-input {
-    font-size: 13px;
-    padding: 6px 8px;
+    font-size: 14px;
+    padding: 8px 10px;
+    height: auto;
   }
+  
+  .modal-title {
+    font-size: 16px;
+  }
+  
+  .btn {
+    padding: 10px 16px;
+    font-size: 15px;
+  }
+  
+ 
 }
 
 @media (max-width: 480px) {
   .custom-form-modal {
     width: 100%;
-    height: 100%;
+   /* height: 100%;*/
     max-height: 100vh;
     border-radius: 0;
+    margin: 0;
+    max-width: none;
   }
   
   .form-content {
-    max-height: calc(100vh - 120px);
+    max-height: calc(100vh - 130px);
+    padding: 15px;
+    overflow-y: auto;
   }
   
   .modal-footer {
-    flex-direction: column;
+    
+    padding: 12px 15px;
+    gap: 10px;
   }
   
   .btn {
     width: 100%;
+    padding: 12px;
+    font-size: 16px;
+  }
+  
+  .modal-header {
+    padding: 15px;
+  }
+  
+  .modal-title {
+    font-size: 18px;
+  }
+  
+  .btn-close {
+    width: 35px;
+    height: 35px;
+    font-size: 20px;
+  }
+  
+  /* 优化滚动体验 */
+  .form-content::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  .form-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+  
+  .form-content::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 3px;
   }
 }
 
@@ -383,3 +536,51 @@
   height: auto !important;
 }
 
+
+/* 数学公式输入框样式 */
+.math-enabled {
+  text-align: right;
+  /* 添加轻微的背景色变化以区分普通输入框 */
+  background-color: #f8f9ff;
+  position: relative;
+}
+
+/* 鼠标悬停时显示提示 */
+.math-enabled:hover {
+  border-color: #007bff;
+}
+
+/* 实时计算结果提示样式 */
+.math-enabled[data-result]:after {
+  content: attr(data-result);
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: #007bff;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* 增强文本选择的可读性 */
+.math-enabled::selection {
+  background-color: rgba(0, 123, 255, 0.2);
+}
+
+/* 移动端优化 */
+@media (max-width: 768px) {
+  .math-enabled {
+    font-size: 16px;
+    padding: 10px 12px;
+  }
+  
+  .math-enabled[data-result]:after {
+    font-size: 11px;
+    padding: 1px 6px;
+    right: 10px;
+  }
+}

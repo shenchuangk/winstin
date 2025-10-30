@@ -2,8 +2,12 @@
  * 产品弹窗配置
  */
 export const ModalConfig = {
-  title: '添加产品',
+  title: '订单产品管理',
   dingdanId: 0,
+  buttons: [
+    { key: 'cancel', text: '取消', className: 'btn btn-cancel', action: 'close' },
+    { key: 'submit', text: '确认添加', className: 'btn btn-submit', action: 'submit' }
+  ],
   config: [
     {
       field: 'chanpin',
@@ -30,7 +34,7 @@ export const ModalConfig = {
   // 构建可用产品列表（排除已包含的产品）
   const availableProducts = [];
   if(!dingdanId||dingdanId==='undefined'||dingdanId===0){
-     return  {chanpin:{options:availableProducts}}; // 返回对象数组
+     return  {chanpin:{options:availableProducts}};
   }
   // 安全获取 dataManager
   const dataManager = (window.parent?.dataManager || window.dataManager) ?? {};
@@ -76,3 +80,6 @@ export const ModalConfig = {
     }
   }
 };
+
+// 导出modal-registry需要的配置对象
+export default ModalConfig;

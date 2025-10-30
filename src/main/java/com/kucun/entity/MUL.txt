@@ -1,0 +1,238 @@
+@startuml
+
+' 接口
+interface EntityBasisId {
+  + getId(): Integer
+  + setId(Integer): void
+}
+
+' 抽象基类
+abstract class EntityBasis implements EntityBasisId {
+  - id: Integer
+  - lastUpdated: Date
+  - deleted: Boolean
+  + softDelete(): void
+  + restore(): void
+  + isDeleted(): boolean
+  + isNew(): boolean
+  + isPersisted(): boolean
+}
+
+' 实体类
+class Mupi extends EntityBasis {
+  - name: String
+  - you: Boolean
+  + getName(): String
+  + setName(String): void
+  + getYou(): Boolean
+  + setYou(Boolean): void
+}
+
+class Caizhi extends EntityBasis {
+  - name: String
+  + getName(): String
+  + setName(String): void
+}
+
+class Zujian extends EntityBasis {
+  - name: String
+  - chanping_zujian: List<Chanpin_zujian>
+  + getName(): String
+  + setName(String): void
+  + getChanping_zujian(): List<Chanpin_zujian>
+  + setChanping_zujian(List<Chanpin_zujian>): void
+}
+
+class Chanpin extends EntityBasis {
+  - bianhao: String
+  - dingdan_chanpin: List<Dingdan_chanpin>
+  - chanpin_zujian: List<Chanpin_zujian>
+  + getBianhao(): String
+  + setBianhao(String): void
+  + getDingdan_chanpin(): List<Dingdan_chanpin>
+  + setDingdan_chanpin(List<Dingdan_chanpin>): void
+  + getChanpin_zujian(): List<Chanpin_zujian>
+  + setChanpin_zujian(List<Chanpin_zujian>): void
+}
+
+class Chanpin_zujian extends EntityBasis {
+  - one_howmany: Double
+  - zujianshu: Double
+  - chanpin: Chanpin
+  - zujian: Zujian
+  - bancai: Bancai
+  + getOne_howmany(): Double
+  + setOne_howmany(Double): void
+  + getZujianshu(): Double
+  + setZujianshu(Double): void
+  + getChanpin(): Chanpin
+  + setChanpin(Chanpin): void
+  + getZujian(): Zujian
+  + setZujian(Zujian): void
+  + getBancai(): Bancai
+  + setBancai(Bancai): void
+}
+
+class Dingdan extends EntityBasis {
+  - number: String
+  - xiadan: Date
+  - jiaohuo: Date
+  - dingdan_chanpin: List<Dingdan_chanpin>
+  + getNumber(): String
+  + setNumber(String): void
+  + getXiadan(): Date
+  + setXiadan(Date): void
+  + getJiaohuo(): Date
+  + setJiaohuo(Date): void
+  + getDingdan_chanpin(): List<Dingdan_chanpin>
+  + setDingdan_chanpin(List<Dingdan_chanpin>): void
+}
+
+class Dingdan_chanpin extends EntityBasis {
+  - shuliang: Integer
+  - dingdan: Dingdan
+  - chanpin: Chanpin
+  + getShuliang(): Integer
+  + setShuliang(Integer): void
+  + getDingdan(): Dingdan
+  + setDingdan(Dingdan): void
+  + getChanpin(): Chanpin
+  + setChanpin(Chanpin): void
+}
+
+class Bancai extends EntityBasis {
+  - houdu: Double
+  - caizhi: Caizhi
+  - mupi1: Mupi
+  - mupi2: Mupi
+  - kucun: Kucun
+  + getHoudu(): Double
+  + setHoudu(Double): void
+  + getCaizhi(): Caizhi
+  + setCaizhi(Caizhi): void
+  + getMupi1(): Mupi
+  + setMupi1(Mupi): void
+  + getMupi2(): Mupi
+  + setMupi2(Mupi): void
+  + getKucun(): Kucun
+  + setKucun(Kucun): void
+}
+
+class Kucun extends EntityBasis {
+  - shuliang: Integer
+  - bancai: Bancai
+  + getShuliang(): Integer
+  + setShuliang(Integer): void
+  + getBancai(): Bancai
+  + setBancai(Bancai): void
+}
+
+class Dingdan_bancai extends EntityBasis {
+  - shuliang: Integer
+  - yixiaohao: Integer
+  - danjia: Integer
+  - beizhu: String
+  - currentUserId: Integer
+  - dingdan: Dingdan
+  - chanpin: Chanpin
+  - zujian: Zujian
+  - bancai: Bancai
+  + getShuliang(): Integer
+  + setShuliang(Integer): void
+  + getYixiaohao(): Integer
+  + setYixiaohao(Integer): void
+  + getDanjia(): Integer
+  + setDanjia(Integer): void
+  + getDingdan(): Dingdan
+  + setDingdan(Dingdan): void
+  + getChanpin(): Chanpin
+  + setChanpin(Chanpin): void
+  + getZujian(): Zujian
+  + setZujian(Zujian): void
+  + getBancai(): Bancai
+  + setBancai(Bancai): void
+}
+
+class Jinhuo extends EntityBasis {
+  - shuliang: Integer
+  - date: Date
+  - text: String
+  - theTypeOfOperation: Integer
+  - dingdan_bancai: Dingdan_bancai
+  - user: User
+  + getShuliang(): Integer
+  + setShuliang(Integer): void
+  + getDate(): Date
+  + setDate(Date): void
+  + getDingdan_bancai(): Dingdan_bancai
+  + setDingdan_bancai(Dingdan_bancai): void
+  + getUser(): User
+  + setUser(User): void
+}
+
+class WechatUser extends EntityBasis {
+  - openid: String
+  - sessionKey: String
+  - nickname: String
+  - avatarUrl: String
+  - phoneNumber: String
+  - userId: Long
+  - createTime: Date
+  - status: Integer
+  + getOpenid(): String
+  + setOpenid(String): void
+  + getUserId(): Long
+  + setUserId(Long): void
+}
+
+class Information {
+  - Status: Integer
+  - text: String
+  - data: Object
+  + getStatus(): Integer
+  + setStatus(Integer): void
+  + getData(): Object
+  + setData(Object): void
+  + NewSuccess(Object): Information
+  + NewFail(String): Information
+}
+
+' 关系定义
+' 继承关系
+EntityBasis --|> EntityBasisId: 实现
+
+Mupi --|> EntityBasis: 继承
+Caizhi --|> EntityBasis: 继承
+Zujian --|> EntityBasis: 继承
+Chanpin --|> EntityBasis: 继承
+Chanpin_zujian --|> EntityBasis: 继承
+Dingdan --|> EntityBasis: 继承
+Dingdan_chanpin --|> EntityBasis: 继承
+Bancai --|> EntityBasis: 继承
+Kucun --|> EntityBasis: 继承
+Dingdan_bancai --|> EntityBasis: 继承
+Jinhuo --|> EntityBasis: 继承
+WechatUser --|> EntityBasis: 继承
+
+' 关联关系
+Bancai "n" -- "1" Caizhi: 包含 <br> (多对一)
+Bancai "n" -- "1" Mupi: mupi1 <br> (多对一)
+Bancai "n" -- "1" Mupi: mupi2 <br> (多对一)
+Bancai "1" -- "1" Kucun: 关联库存 <br> (一对一)
+Kucun "1" -- "1" Bancai: 属于板材 <br> (一对一)
+
+Zujian "1" -- "n" Chanpin_zujian: 包含组件项 <br> (一对多)
+Chanpin "1" -- "n" Chanpin_zujian: 包含组件配置 <br> (一对多)
+Bancai "1" -- "n" Chanpin_zujian: 被组件使用 <br> (一对多)
+
+Dingdan "1" -- "n" Dingdan_chanpin: 包含产品 <br> (一对多)
+Chanpin "1" -- "n" Dingdan_chanpin: 被订单包含 <br> (一对多)
+
+Dingdan "1" -- "n" Dingdan_bancai: 包含板材配置 <br> (一对多)
+Chanpin "1" -- "n" Dingdan_bancai: 关联产品 <br> (一对多)
+Zujian "1" -- "n" Dingdan_bancai: 关联组件 <br> (一对多)
+Bancai "1" -- "n" Dingdan_bancai: 关联板材 <br> (一对多)
+
+Dingdan_bancai "1" -- "n" Jinhuo: 有进货记录 <br> (一对多)
+
+@enduml

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kucun.entity.*;
+import com.kucun.entity.OperationType;
 import com.kucun.repository.BancaiRepository;
 import com.kucun.repository.CaizhiRepository;
 import com.kucun.repository.ChanpinRepository;
@@ -25,6 +26,8 @@ import com.kucun.repository.KucunRepository;
 import com.kucun.Service.DynamicRepositoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 
 /**
  * 板材服务类
@@ -34,12 +37,12 @@ import org.slf4j.LoggerFactory;
 @Transactional
 public class BancaiService {
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     private static final Logger logger = LoggerFactory.getLogger(BancaiService.class);
 
-    // 进货操作类型常量
-    private static final int OPERATION_TYPE_PURCHASE = 1;  // 采购入库
-    private static final int OPERATION_TYPE_CONSUME = 2;   // 生产消耗
-    private static final int OPERATION_TYPE_STOCK_IN = 3;  // 进货类型
+    // 进货操作类型枚举已经移至OperationType枚举类中
 
     @Autowired
     private BancaiRepository bancaiRepository;
@@ -85,7 +88,7 @@ public class BancaiService {
         Dingdan_bancai unassigned = getOrCreateUnassignedBancai(kucun.getBancai(), shuliang);
         
         // 创建进货记录
-        createJinhuoRecord(unassigned, shuliang - oldShuliang, userId, OPERATION_TYPE_STOCK_IN, text);
+        createJinhuoRecord(unassigned, shuliang - oldShuliang, userId, OperationType.STOCK_IN, text);
     }
 
     /**
@@ -281,7 +284,7 @@ public class BancaiService {
      * 创建进货记录
      */
     private void createJinhuoRecord(Dingdan_bancai Dingdan_bancai, Integer shuliang, Integer userId, 
-                                   int operationType, String text) {
+                                   OperationType operationType, String text) {
         JinhuoRepository jinhuoRepo = (JinhuoRepository) repositoryService.getJpaRepository("jinhuo");
         User user = findUserById(userId);
         
@@ -290,26 +293,43 @@ public class BancaiService {
         jinhuo.setDate(new Date());
         jinhuo.setUser(user);
         jinhuo.setDingdan_bancai(Dingdan_bancai);
-        jinhuo.setTheTypeOfOperation(operationType);
+        jinhuo.setOperationType(operationType);
         jinhuo.setText(text);
         jinhuoRepo.save(jinhuo);
     }
     
     /**
      * 验证批量更新数量
+     * 使用数据库当前值进行核算，避免依赖前端传入的 originalShuliang
      */
     private void validateBatchUpdateQuantity(List<Map<String, Object>> updates, Bancai bancai, Integer kucunTotal) {
+        // 当前已分配总量（仅统计有订单的记录）
         List<Dingdan_bancai> allDingdan_bancai = Dingdan_bancaiRepo.findByBancai(bancai);
         int currentAssignedSum = allDingdan_bancai.stream()
                 .filter(db -> db.getDingdan() != null)
                 .mapToInt(Dingdan_bancai::getShuliang)
                 .sum();
 
-        int totalChange = updates.stream()
-                .mapToInt(update -> (Integer) update.get("shuliang") - (Integer) update.get("originalShuliang"))
-                .sum();
+        // 以数据库当前值为基准，计算被更新记录的旧值总和与新值总和
+        int totalOld = 0;
+        int totalNew = 0;
+        for (Map<String, Object> update : updates) {
+            Integer id = (Integer) update.get("id");
+            Integer newShuliang = (Integer) update.get("shuliang");
 
-        int newAssignedSum = currentAssignedSum + totalChange;
+            Dingdan_bancai dbRecord = Dingdan_bancaiRepo.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("订单板材不存在: " + id));
+
+            // 可选一致性校验：确保同一板材
+            if (dbRecord.getBancai() == null || !dbRecord.getBancai().getId().equals(bancai.getId())) {
+                throw new IllegalStateException("更新记录不属于当前板材，记录ID: " + id);
+            }
+
+            totalOld += dbRecord.getShuliang();
+            totalNew += newShuliang;
+        }
+
+        int newAssignedSum = currentAssignedSum - totalOld + totalNew;
         if (newAssignedSum > kucunTotal) {
             throw new IllegalStateException("更新后已分配总量超过库存总量: " + newAssignedSum + "/" + kucunTotal);
         }
@@ -322,21 +342,21 @@ public class BancaiService {
         for (Map<String, Object> update : updates) {
             Integer id = (Integer) update.get("id");
             Integer newShuliang = (Integer) update.get("shuliang");
-            Integer originalShuliang = (Integer) update.get("originalShuliang");
 
-            Dingdan_bancai Dingdan_bancai = Dingdan_bancaiRepo.findById(id)
+            Dingdan_bancai dbRecord = Dingdan_bancaiRepo.findById(id)
                     .orElseThrow(() -> new IllegalArgumentException("订单板材不存在: " + id));
 
-            if (!Dingdan_bancai.getShuliang().equals(originalShuliang)) {
-                throw new IllegalStateException("数据已被修改，请刷新后重试");
-            }
+            Integer currentShuliang = dbRecord.getShuliang();
 
             // 更新数量
-            Dingdan_bancai.setShuliang(newShuliang);
-            Dingdan_bancaiRepo.save(Dingdan_bancai);
+            dbRecord.setShuliang(newShuliang);
+            dbRecord = Dingdan_bancaiRepo.save(dbRecord);
 
-            // 创建进货记录
-            createJinhuoRecordForBatch(Dingdan_bancai, newShuliang - originalShuliang, user);
+            // 创建进货记录（以数据库当前值为准计算差量）
+            createJinhuoRecordForBatch(dbRecord, newShuliang - currentShuliang, user);
+
+            // 合并同唯一组合的重复记录（只留一个，其余数量累加到保留条并软删除）
+            mergeDuplicates(dbRecord);
         }
     }
     
@@ -351,9 +371,75 @@ public class BancaiService {
         jinhuo.setDate(new Date());
         jinhuo.setUser(user);
         jinhuo.setDingdan_bancai(Dingdan_bancai);
-        jinhuo.setTheTypeOfOperation(OPERATION_TYPE_STOCK_IN);
+        jinhuo.setTheTypeOfOperation(OperationType.STOCK_IN.getCode());
         jinhuo.setText("批量更新: " + quantityChange);
         jinhuoRepo.save(jinhuo);
+    }
+    /**
+     * 合并同唯一组合（dingdan, chanpin, zujian, bancai）的重复记录：
+     * - 选择 id 最小的记录为保留条
+     * - 数量设为所有同组合记录的数量之和
+     * - 软删除其余记录
+     */
+    private void mergeDuplicates(Dingdan_bancai updated) {
+        List<Dingdan_bancai> sameCombo = findSameCombinationRecords(
+                updated.getDingdan(), updated.getChanpin(), updated.getZujian(), updated.getBancai());
+
+        if (sameCombo == null || sameCombo.size() <= 1) {
+            return;
+        }
+
+        // 选择保留条（id 最小）
+        sameCombo.sort((a, b) -> a.getId().compareTo(b.getId()));
+        Dingdan_bancai keeper = sameCombo.get(0);
+
+        // 计算总数量
+        int sum = 0;
+        for (Dingdan_bancai r : sameCombo) {
+            sum += (r.getShuliang() != null ? r.getShuliang() : 0);
+        }
+
+        // 更新保留条数量
+        keeper.setShuliang(sum);
+        Dingdan_bancaiRepo.save(keeper);
+
+        // 物理删除其余记录（先重指向 Jinhuo 记录，再删除）
+        JinhuoRepository jinhuoRepo = (JinhuoRepository) repositoryService.getJpaRepository(Jinhuo.class);
+        for (int i = 1; i < sameCombo.size(); i++) {
+            Dingdan_bancai toDelete = sameCombo.get(i);
+            try {
+                // 重指向所有关联的进货/消耗记录到保留条
+                jinhuoRepo.reassignDingdanBancai(keeper, toDelete.getId());
+                // 立即刷新，确保外键更新落库，避免删除时触发约束冲突
+                entityManager.flush();
+                // 再物理删除重复的订单板材记录
+                Dingdan_bancaiRepo.deleteById(toDelete.getId());
+                logger.debug("合并重复记录，重指向并物理删除: {}", toDelete.getId());
+            } catch (Exception e) {
+                logger.error("物理删除重复记录失败: {} - {}", toDelete.getId(), e.getMessage());
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * 根据四字段的空值情况查找同组合的记录列表
+     */
+    private List<Dingdan_bancai> findSameCombinationRecords(Dingdan dingdan, Chanpin chanpin, Zujian zujian, Bancai bancai) {
+        if (bancai == null) {
+            // 没有板材则无法构成有效组合，返回空
+            return Collections.emptyList();
+        }
+        if (dingdan != null && chanpin != null && zujian != null) {
+            return Dingdan_bancaiRepo.findByDingdanAndChanpinAndZujianAndBancai(dingdan, chanpin, zujian, bancai);
+        } else if (dingdan != null && chanpin != null) {
+            return Dingdan_bancaiRepo.findByDingdanAndChanpinAndBancaiAndZujianIsNull(dingdan, chanpin, bancai);
+        } else if (dingdan != null) {
+            return Dingdan_bancaiRepo.findByDingdanAndBancaiAndChanpinIsNullAndZujianIsNull(dingdan, bancai);
+        } else {
+            // 未分配（dingdan 为 null）的同组合查询
+            return Dingdan_bancaiRepo.findByBancaiAndDingdanIsNull(bancai);
+        }
     }
     
     /**
@@ -465,7 +551,7 @@ public class BancaiService {
         jinhuo.setDate(new Date());
         jinhuo.setUser(user);
         jinhuo.setDingdan_bancai(Dingdan_bancai);
-        jinhuo.setTheTypeOfOperation(OPERATION_TYPE_CONSUME);
+        jinhuo.setTheTypeOfOperation(OperationType.CONSUME.getCode());
         jinhuo.setText(text);
         return jinhuo;
     }
@@ -588,7 +674,7 @@ public class BancaiService {
         jinhuo.setDate(new Date());
         jinhuo.setUser(user);
         jinhuo.setDingdan_bancai(Dingdan_bancai);
-        jinhuo.setTheTypeOfOperation(OPERATION_TYPE_PURCHASE);
+        jinhuo.setTheTypeOfOperation(OperationType.PURCHASE.getCode());
         jinhuo.setText(text != null ? text : "订单板材采购");
         jinhuoRepo.save(jinhuo);
     }
@@ -668,5 +754,66 @@ public class BancaiService {
                 // 继续处理其他记录
             }
         }
+    }
+    
+    /**
+     * 从库存未分配数量中创建dingdan_bancai记录
+     * 该事务处理创建dingdan_bancai时的数量从库存未分配的数量中提取
+     * @param dingdanId 订单ID
+     * @param chanpinId 产品ID
+     * @param zujianId 组件ID
+     * @param bancaiId 板材ID
+     * @param shuliang 需要分配的数量
+     * @param userId 用户ID
+     * @param text 备注信息
+     */
+    @Transactional
+    public void createDingdanBancaiFromUnassigned(Integer dingdanId, Integer chanpinId, Integer zujianId,
+                                                Integer bancaiId, Integer shuliang, Integer userId, String text) {
+        // 验证基础数据
+        Bancai bancai = findBancaiById(bancaiId);
+        User user = findUserById(userId);
+        
+        // 获取相关实体
+        Dingdan dingdan = findOptionalEntity(Dingdan.class, dingdanId);
+        Chanpin chanpin = findOptionalEntity(Chanpin.class, chanpinId);
+        Zujian zujian = findOptionalEntity(Zujian.class, zujianId);
+        
+        // 检查库存是否充足
+        Kucun kucun = kucunRepository.findByBancai(bancai);
+        if (kucun == null || kucun.getShuliang() < shuliang) {
+            throw new IllegalArgumentException("库存不足，无法分配");
+        }
+        
+        // 检查未分配数量是否足够
+        int unassignedQuantity = calculateUnassignedQuantity(bancai, kucun.getShuliang());
+        if (unassignedQuantity < shuliang) {
+            throw new IllegalArgumentException("未分配数量不足，当前未分配数量: " + unassignedQuantity);
+        }
+        
+        // 创建或更新订单板材记录
+        Dingdan_bancai dingdanBancai = createOrUpdateDingdan_bancai(dingdan, chanpin, zujian, bancai, shuliang);
+        
+        // 更新未分配板材记录（减少未分配数量）
+        updateUnassignedBancai(bancai, kucun.getShuliang());
+        
+        // 创建进货记录
+        createAllocationJinhuoRecord(dingdanBancai, shuliang, user, text);
+    }
+    
+    /**
+     * 创建分配类型的进货记录
+     */
+    private void createAllocationJinhuoRecord(Dingdan_bancai dingdanBancai, Integer shuliang, User user, String text) {
+        JinhuoRepository jinhuoRepo = (JinhuoRepository) repositoryService.getJpaRepository(Jinhuo.class);
+        
+        Jinhuo jinhuo = new Jinhuo();
+        jinhuo.setShuliang(shuliang);
+        jinhuo.setDate(new Date());
+        jinhuo.setUser(user);
+        jinhuo.setDingdan_bancai(dingdanBancai);
+        jinhuo.setTheTypeOfOperation(OperationType.STOCK_ALLOCATE.getCode());
+        jinhuo.setText(text != null ? text : "从库存未分配数量中分配");
+        jinhuoRepo.save(jinhuo);
     }
 }

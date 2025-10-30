@@ -15,7 +15,8 @@ public class CustomErrorController implements ErrorController {
     public String handleError() {
         return "error";
     }
-
+ 
+    
     public String getErrorPath() {
         return "/error";
     }

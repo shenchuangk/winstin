@@ -16,7 +16,8 @@ const $xiaoHaoQuantityInput = $('#xiaoHaoQuantityInput');
 const $xiaoHaoReasonSelect = $('#xiaoHaoReasonSelect');
 const $beiZhuTextarea = $('#beiZhuTextarea');
 const $submitXiaoHaoBtn = $('#submitXiaoHaoBtn');
-const $modal = $('custom-form-modal').length > 0 ? $('custom-form-modal') : window.parent.$('custom-form-modal');
+// 使用全局modalElement
+const $modal = window.parent?.modalElement ? $(window.parent.modalElement) : $('custom-form-modal');
 
 // 存储当前选中的实体ID
 let currentDingdanId = null;    // 订单ID
@@ -31,6 +32,21 @@ $(document).ready(function() {
         bindEvents();
     } else {
         window.parent.postMessage('RequestDataManager', '*');
+    }
+});
+
+// 监听父窗口消息，DataManager 就绪或数据更新时刷新核心数据
+window.addEventListener('message', function(event) {
+    if (event.source === window.parent && (event.data === 'DataManagerReady' || event.data === 'DataUpdated')) {
+        if (window.parent && window.parent.dataManager) {
+            // 若已初始化则增量刷新关键列表
+            try {
+                if (typeof refreshDingdanList === 'function') refreshDingdanList();
+                if (typeof refreshBancaiList === 'function') refreshBancaiList();
+            } catch (e) {
+                console.warn('刷新数据时发生异常:', e);
+            }
+        }
     }
 });
 

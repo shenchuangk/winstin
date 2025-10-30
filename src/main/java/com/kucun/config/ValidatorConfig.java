@@ -1,9 +1,9 @@
 package com.kucun.config;
 
 import com.kucun.dto.validation.UniqueEntityValidator;
-import jakarta.annotation.PostConstruct;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
+import javax.annotation.PostConstruct;
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import org.springframework.context.annotation.Configuration;
 
 /**

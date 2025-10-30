@@ -1,8 +1,13 @@
 /**
  * 板材弹窗配置
  */
-export const bancaiModalConfig = {
+
+export const ModalConfig = {
   title: '板材管理',
+  buttons: [
+    { key: 'cancel', text: '取消', className: 'btn btn-cancel', action: 'close' },
+    { key: 'submit', text: '确认保存', className: 'btn btn-submit', action: 'submit' }
+  ],
   config: [
     {
       field: 'houdu',
@@ -96,3 +101,7 @@ export const bancaiModalConfig = {
     }
   }
 };
+
+// 导出modal-registry需要的配置对象
+
+export default ModalConfig;

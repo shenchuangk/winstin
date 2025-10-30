@@ -15,8 +15,15 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/select2-bootstrap-theme/0.1.0-beta.10/select2-bootstrap.min.css" rel="stylesheet" />
 
 <link href="../css/tianjia.css" rel="stylesheet" />
-<link href="../css/yangshi.css" rel="stylesheet" />    
+<link href="../css/yangshi.css" rel="stylesheet" />
+<link href="../css/responsive.css" rel="stylesheet" />
 
+<script src="../js/jquery-3.2.1.min.js"></script>
+
+
+    <!-- 权限管理工具类 -->
+    <script src="../js/permissionUtil.js"></script>
+    
     <style>
         body {
             background-color: #f5f5f5;
@@ -96,6 +103,26 @@
         }
         
     </style>
+    <script>
+        // 页面加载后初始化权限控制
+        $(document).ready(function() {
+            // 初始化页面权限
+            PermissionUtil.initPagePermissions({
+                // 添加页面需要订购或库存调整权限
+                requiredPermission: PermissionUtil.PERMISSIONS.ORDER | PermissionUtil.PERMISSIONS.INVENTORY_ADJUST,
+                // 控制表单提交按钮的权限
+                elements: [
+                    { selector: '.submit-btn', permission: PermissionUtil.PERMISSIONS.ORDER | PermissionUtil.PERMISSIONS.INVENTORY_ADJUST },
+                    { selector: '.save-btn', permission: PermissionUtil.PERMISSIONS.ORDER | PermissionUtil.PERMISSIONS.INVENTORY_ADJUST }
+                ],
+                // 添加权限检查事件
+                events: [
+                    { selector: '.submit-btn', permission: PermissionUtil.PERMISSIONS.ORDER | PermissionUtil.PERMISSIONS.INVENTORY_ADJUST },
+                    { selector: '.save-btn', permission: PermissionUtil.PERMISSIONS.ORDER | PermissionUtil.PERMISSIONS.INVENTORY_ADJUST }
+                ]
+            });
+        });
+    </script>
 </head>
 <body>
     <div class="container">
@@ -226,9 +253,6 @@
 	
 	
 	
-
-
-<script src="../js/jquery-3.2.1.min.js"></script>
 
 
 <!-- 在body底部添加Select2 JS -->

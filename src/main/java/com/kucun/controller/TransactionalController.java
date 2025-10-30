@@ -27,13 +27,20 @@ import java.util.List;
 public class TransactionalController{
 
     public TransactionalController() {
-        System.out.println("TransactionalController" + " is created.");
     }
 
 
     @Autowired
     private BancaiService bancaiService;
-
+    /**
+     * 库存编辑事务
+     * @param {Object} params - 事务参数
+     * @param {Number} params.kucunId - 库存ID
+     * @param {Number} params.shuliang - 新的库存数量
+     * @param {String} params.text - 备注信息
+     * @param {Number} params.userId - 用户ID
+     * @returns {Promise} 操作结果
+     */
     @Transactional(rollbackFor = Exception.class)
     @RequestMapping(value = "/kucunbianji", method = RequestMethod.POST)
     public Information requestMethodName(@RequestBody Map<String, Object> requestBody) {
@@ -58,6 +65,11 @@ public class TransactionalController{
     
     /**
      * 批量更新订单板材API
+     * @param {Object} params - 事务参数
+     * @param {Array} params.updates - 更新数据列表，每个元素包含dingdanId、shuliang、text
+     * @param {Number} params.userId - 用户ID
+     * @param {Number} params.kucunId - 库存ID
+     * @returns {Promise} 操作结果
      */
     @Transactional(rollbackFor = Exception.class)
     @RequestMapping(value = "/batchUpdateDingdan_bancai", method = RequestMethod.POST)
@@ -77,7 +89,7 @@ public class TransactionalController{
             }
 
             // 调用服务层批量更新方法
-            bancaiService.batchUpdateDingdan_bancai(updates, kucunId, userId);
+            bancaiService.batchUpdateDingdan_bancai(updates, userId, kucunId);
             return Information.NewSuccess("批量更新成功");
         } catch (Exception e) {
             throw new RuntimeException("批量更新失败: " + e.getMessage(), e);
@@ -87,6 +99,14 @@ public class TransactionalController{
     /**
      * 生产消耗事务API
      * 按优先级规则查找并消耗dingdan_bancai记录
+     * @param {Object} params - 事务参数
+     * @param {Number} params.bancaiId - 板材ID
+     * @param {Number} params.shuliang - 消耗数量
+     * @param {Number} params.userId - 用户ID
+     * @param {Number} params.dingdanId - 订单ID
+     * @param {Number} params.chanpinId - 产品ID
+     * @param {Number} params.zujianId - 组件ID
+     * @returns {Promise} 操作结果
      */
     @Transactional(rollbackFor = Exception.class)
     @RequestMapping(value = "/consumeDingdan_bancai", method = RequestMethod.POST)
@@ -108,9 +128,9 @@ public class TransactionalController{
                 return Information.NewFail("消耗数量必须大于0");
             }
 
-            // 调用服务层生产消耗方法
-            bancaiService.consumeDingdan_bancai(dingdanId, bancaiId, shuliang, userId, chanpinId, zujianId);
-            return Information.NewSuccess("消耗成功");
+            // 调用服务层生产消耗方法（修正参数顺序，并检查结果）
+            boolean ok = bancaiService.consumeDingdan_bancai(bancaiId, shuliang, userId, dingdanId, chanpinId, zujianId);
+            return ok ? Information.NewSuccess("消耗成功") : Information.NewFail("库存不足或板材不存在");
         } catch (Exception e) {
             throw new RuntimeException("生产消耗失败: " + e.getMessage(), e);
         }
@@ -119,9 +139,16 @@ public class TransactionalController{
     /**
      * 提交订单板材采购 - 使用事务处理
      * 创建订单板材记录和对应的进货记录
-     * 
-     * @param requestBody 包含订单板材采购信息
-     * @return 操作结果信息
+     * @param {Object} params - 事务参数
+     * @param {Number} params.dingdanId - 订单ID
+     * @param {Number} params.chanpinId - 产品ID
+     * @param {Number} params.zujianId - 组件ID
+     * @param {Number} params.bancaiId - 板材ID
+     * @param {Number} params.shuliang - 订购数量
+     * @param {Number} params.price - 价格
+     * @param {String} params.text - 备注信息
+     * @param {Number} params.userId - 用户ID
+     * @returns {Promise} 操作结果
      */
     @Transactional(rollbackFor = Exception.class)
     @RequestMapping(value = "/submitDingdan_bancai", method = RequestMethod.POST)
@@ -161,8 +188,56 @@ public class TransactionalController{
     }
 
     /**
+     * 从库存未分配数量中创建dingdan_bancai记录
+     * 该事务处理创建dingdan_bancai时的数量从库存未分配的数量中提取
+     * @param {Object} params - 事务参数
+     * @param {Number} params.dingdanId - 订单ID
+     * @param {Number} params.chanpinId - 产品ID
+     * @param {Number} params.zujianId - 组件ID
+     * @param {Number} params.bancaiId - 板材ID
+     * @param {Number} params.shuliang - 需要分配的数量
+     * @param {Number} params.userId - 用户ID
+     * @param {String} params.text - 备注信息
+     * @returns {Promise} 操作结果
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @RequestMapping(value = "/createDingdanBancaiFromUnassigned", method = RequestMethod.POST)
+    public Information createDingdanBancaiFromUnassigned(@RequestBody Map<String, Object> requestBody) {
+        try {
+            // 安全地提取请求参数
+            Integer dingdanId = parseInteger(requestBody.get("dingdanId"));
+            Integer chanpinId = parseInteger(requestBody.get("chanpinId"));
+            Integer zujianId = parseInteger(requestBody.get("zujianId"));
+            Integer bancaiId = parseInteger(requestBody.get("bancaiId"));
+            Integer shuliang = parseInteger(requestBody.get("shuliang"));
+            Integer userId = parseInteger(requestBody.get("userId"));
+            String text = (String) requestBody.get("text");
+
+            // 参数校验
+            if (bancaiId == null || shuliang == null || userId == null) {
+                return Information.NewFail("板材ID、分配数量和用户ID不能为空");
+            }
+            if (shuliang <= 0) {
+                return Information.NewFail("分配数量必须大于0");
+            }
+
+            // 调用服务层方法从库存未分配数量中创建dingdan_bancai记录
+            bancaiService.createDingdanBancaiFromUnassigned(dingdanId, chanpinId, zujianId, 
+                bancaiId, shuliang, userId, text);
+            
+            return Information.NewSuccess("订单板材创建成功，已从库存未分配数量中分配");
+        } catch (IllegalArgumentException e) {
+            return Information.NewFail(e.getMessage());
+        } catch (Exception e) {
+            throw new RuntimeException("订单板材创建失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * 安全地将Object转换为Integer
      * 支持Integer、String和null值
+     * @param value 要转换的值
+     * @return 转换后的Integer值，或null
      */
     private Integer parseInteger(Object value) {
         if (value == null) {

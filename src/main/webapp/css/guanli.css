@@ -1,4 +1,118 @@
-/* ÓÃ»§¹ÜÀíÒ³ÃæÑùÊ½ */
+/* ç”¨æˆ·ç®¡ç†é¡µé¢æ ·å¼ */
+/* ç”¨æˆ·ç®¡ç†åŒºåŸŸæ ·å¼ */
+.user-management-section {
+    padding: 20px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+}
+
+/* æ“ä½œæŒ‰é’®åŒºåŸŸ */
+.action-buttons {
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
+}
+
+.action-buttons .btn {
+    margin-right: 10px;
+}
+
+/* é€‰é¡¹å¡æ ·å¼ */
+.tabs {
+    margin-bottom: 20px;
+    border-bottom: 1px solid #ddd;
+}
+
+.tab-btn {
+    background: none;
+    border: none;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 16px;
+    color: #666;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s;
+}
+
+.tab-btn.active {
+    color: #007bff;
+    border-bottom-color: #007bff;
+}
+
+.tab-btn:hover:not(.active) {
+    color: #0056b3;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+/* è¡¨æ ¼æ ·å¼ */
+.table-responsive {
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.table th,
+.table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.table th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.table tbody tr:hover {
+    background-color: rgba(52, 152, 219, 0.05);
+}
+
+/* æ ‡ç­¾æ ·å¼ */
+.label {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+}
+
+.label-success {
+    background-color: #5cb85c;
+    color: white;
+}
+
+.label-danger {
+    background-color: #d9534f;
+    color: white;
+}
+
+.label-warning {
+    background-color: #f0ad4e;
+    color: white;
+}
+
+.label-default {
+    background-color: #777;
+    color: white;
+}
 :root {
     --primary: #3498db;
     --primary-dark: #2980b9;
@@ -18,7 +132,7 @@
     padding: 20px;
 }
 
-/* Í·²¿ÑùÊ½ */
+/* Í·ï¿½ï¿½ï¿½ï¿½Ê½ */
 .header {
     display: flex;
     justify-content: space-between;
@@ -42,7 +156,7 @@
     gap: 15px;
 }
 
-/* ¹¤¾ßÀ¸ÑùÊ½ */
+/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê½ */
 .toolbar {
     display: flex;
     justify-content: space-between;
@@ -91,6 +205,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    text-decoration: none;
 }
 
 .btn-primary {
@@ -102,7 +217,39 @@
     background: var(--primary-dark);
 }
 
-/* ±í¸ñÑùÊ½ */
+.btn-info {
+    background: #17a2b8;
+    color: white;
+}
+
+.btn-info:hover {
+    background: #138496;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 0.875rem;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #5a6268;
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #c82333;
+}
+
+/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê½ */
 .table-container {
     background: white;
     border-radius: 8px;
@@ -164,7 +311,7 @@
     font-size: 0.9rem;
 }
 
-/* ·ÖÒ³ÑùÊ½ */
+/* ï¿½ï¿½Ò³ï¿½ï¿½Ê½ */
 .pagination {
     display: flex;
     justify-content: center;
@@ -196,7 +343,7 @@
     background: var(--light);
 }
 
-/* Ä£Ì¬¿òÑùÊ½ */
+/* Ä£Ì¬ï¿½ï¿½ï¿½ï¿½Ê½ */
 .modal {
     position: fixed;
     top: 0;
@@ -291,7 +438,52 @@
     gap: 10px;
 }
 
-/* È¨ÏŞÌáÊ¾ */
+/* æµ®åŠ¨æç¤ºæ¶ˆæ¯ */
+.alert-floating {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+    min-width: 300px;
+    padding: 15px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.alert-success {
+    color: #155724;
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+}
+
+.alert-warning {
+    color: #856404;
+    background-color: #fff3cd;
+    border-color: #ffeaa7;
+}
+
+.alert-danger {
+    color: #721c24;
+    background-color: #f8d7da;
+    border-color: #f5c6cb;
+}
+
+.btn-close {
+    float: right;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #000;
+    text-shadow: 0 1px 0 #fff;
+    opacity: .5;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* È¨ï¿½ï¿½ï¿½ï¿½Ê¾ */
 .permission-warning {
     background: white;
     border-radius: 8px;
@@ -312,7 +504,7 @@
     margin-bottom: 15px;
 }
 
-/* ÏìÓ¦Ê½Éè¼Æ */
+/* ï¿½ï¿½Ó¦Ê½ï¿½ï¿½ï¿½ */
 @media (max-width: 768px) {
     .toolbar {
         flex-direction: column;

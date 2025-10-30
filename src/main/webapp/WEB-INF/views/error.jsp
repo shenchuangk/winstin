@@ -10,5 +10,6 @@
     <p>状态码: ${status}</p>
     <p>错误信息: ${error}</p>
     <p>请求路径: ${path}</p>
+    
 </body>
 </html>

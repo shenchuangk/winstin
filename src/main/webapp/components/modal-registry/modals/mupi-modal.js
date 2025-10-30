@@ -1,8 +1,12 @@
 /**
  * 木皮弹窗配置
  */
-export const mupiModalConfig = {
+export const ModalConfig = {
   title: '木皮管理',
+  buttons: [
+    { key: 'cancel', text: '取消', className: 'btn btn-cancel', action: 'close' },
+    { key: 'submit', text: '确认保存', className: 'btn btn-submit', action: 'submit' }
+  ],
   config: [
     {
       field: 'name',
@@ -33,3 +37,6 @@ export const mupiModalConfig = {
     }
   }
 };
+
+// 导出modal-registry需要的配置对象
+export default ModalConfig;

@@ -5,9 +5,9 @@ import java.lang.reflect.Field;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
-import jakarta.validation.Valid;
+import javax.persistence.EntityNotFoundException;
+import javax.transaction.Transactional;
+import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -41,9 +41,27 @@ public class AppService {
 	*/
 	    public Information getAllData() {
 	        Map<String, Object> response = new HashMap<>();
-	        repositoryService.getRepositoryNameMap().forEach((key, repo) -> 
-	            response.put(key + "s", repo.findAll())
-	        );
+	        // 调试：打印已注册的实体名称与数量
+	        try {
+	            java.util.Set<String> names = repositoryService.getRegisteredEntityNames();
+
+	        } catch (Exception ignore) {}
+	        repositoryService.getRepositoryNameMap().forEach((key, repo) -> {
+	            List<?> list = repo.findAll();
+	            response.put(key + "s", list);
+	        });
+	        // 调试：打印最终返回的键集合与非空实体键
+	        try {
+	            java.util.Set<String> keys = response.keySet();
+	            java.util.List<String> nonEmpty = new java.util.ArrayList<>();
+	            for (String k : keys) {
+	                Object v = response.get(k);
+	                if (v instanceof java.util.Collection && !((java.util.Collection<?>) v).isEmpty()) {
+	                    nonEmpty.add(k);
+	                }
+	            }
+
+	        } catch (Exception ignore) {}
 	        return Information.NewSuccess(response);
 	    }
 
@@ -84,7 +102,6 @@ public class AppService {
                     }
                 } catch (Exception e) {
                     // 记录错误但继续处理其他请求
-                    System.err.println("获取实体数据失败: " + e.getMessage());
                 }
             }
             
@@ -198,7 +215,6 @@ public class AppService {
 					idField = getIdField(entity);
 				} catch (SecurityException e) {
 					// TODO Auto-generated catch block
-					e.printStackTrace();
 				}
 	        try {
 	          

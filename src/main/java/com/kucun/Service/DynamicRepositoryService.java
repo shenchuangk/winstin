@@ -3,13 +3,15 @@ package com.kucun.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.ResolvableType;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.core.GenericTypeResolver;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.kucun.repository.CustomRepository;
 
-import jakarta.annotation.PostConstruct;
+import javax.annotation.PostConstruct;
 
 import java.util.Collections;
 import java.util.Date;
@@ -30,23 +32,32 @@ public class DynamicRepositoryService {
     private ApplicationContext applicationContext;
     
     // 使用线程安全的ConcurrentHashMap
-    private final Map<String, CustomRepository<?, Integer>> repositoryMap = new ConcurrentHashMap<>();
-    private final Map<Class<?>, CustomRepository<?,Integer>> classRepositoryMap = new ConcurrentHashMap<>();
-    private final Map<String, Class<?>> stringClassMap = new ConcurrentHashMap<>();
+    private static final Map<String, CustomRepository<?, Integer>> repositoryMap = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, CustomRepository<?,Integer>> classRepositoryMap = new ConcurrentHashMap<>();
+    private static final Map<String, Class<?>> stringClassMap = new ConcurrentHashMap<>();
 
     @PostConstruct
     public void init() {
         try {
             logger.info("开始初始化动态Repository服务...");
             
+            // 检查是否已经初始化过
+            if (!repositoryMap.isEmpty()) {
+                logger.warn("动态Repository服务已经初始化过，当前注册了 {} 个Repository，跳过本次初始化", repositoryMap.size());
+                return;
+            }
+            
             // 获取所有CustomRepository类型的Bean
             Map<String, CustomRepository> repositories = 
                 applicationContext.getBeansOfType(CustomRepository.class);
             
-            logger.info("发现 {} 个CustomRepository实例", repositories.size());
+            logger.info("发现 {} 个CustomRepository实例，具体包括: {}", 
+                       repositories.size(), repositories.keySet());
             
             repositories.forEach((beanName, repo) -> {
                 try {
+                    logger.info("处理Repository: {}, 类型: {}", beanName, repo.getClass().getName());
+                    
                     Class<?> entityClass = resolveEntityClass(repo);
                     if (entityClass != null) {
                         String simpleName = entityClass.getSimpleName().toLowerCase();
@@ -54,7 +65,8 @@ public class DynamicRepositoryService {
                         classRepositoryMap.put(entityClass, repo);
                         stringClassMap.put(simpleName, entityClass);
                         
-                        logger.debug("注册Repository: {} -> {}", simpleName, entityClass.getName());
+                        logger.info("成功注册Repository: {} -> {} ({}->{})", 
+                                   beanName, simpleName, entityClass.getSimpleName(), entityClass.getName());
                     } else {
                         logger.warn("无法解析Repository {} 的实体类型", beanName);
                     }
@@ -64,19 +76,45 @@ public class DynamicRepositoryService {
             });
             
             logger.info("动态Repository服务初始化完成，共注册 {} 个Repository", repositoryMap.size());
-            
+            logger.info("已注册的实体名称: {}", repositoryMap.keySet());
+            logger.info("已注册的实体类: {}", classRepositoryMap.keySet().stream()
+                       .map(Class::getSimpleName).collect(java.util.stream.Collectors.toList()));
         } catch (Exception e) {
             logger.error("初始化动态Repository服务失败: {}", e.getMessage(), e);
             throw new RuntimeException("动态Repository服务初始化失败", e);
         }
     }
 
-    // 解析实体类的方法（保持不变）
+    // 解析实体类（兼容 JDK/CGLIB 代理）
     private Class<?> resolveEntityClass(CustomRepository<?, ?> repository) {
-        ResolvableType repoType = ResolvableType.forClass(repository.getClass());
-        ResolvableType customRepoType = repoType.as(CustomRepository.class);
-        ResolvableType entityType = customRepoType.getGeneric(0);
-        return entityType.resolve();
+        try {
+            // 1) 优先从 AOP 目标类解析
+            Class<?> targetClass = AopUtils.getTargetClass(repository);
+            if (targetClass != null) {
+                ResolvableType rt = ResolvableType.forClass(targetClass).as(CustomRepository.class);
+                Class<?> resolved = rt.getGeneric(0).resolve();
+                if (resolved != null) return resolved;
+            }
+
+            // 2) 直接在代理类上解析
+            ResolvableType repoType = ResolvableType.forClass(repository.getClass()).as(CustomRepository.class);
+            Class<?> resolved2 = repoType.getGeneric(0).resolve();
+            if (resolved2 != null) return resolved2;
+
+            // 3) 遍历接口解析
+            for (Class<?> iface : repository.getClass().getInterfaces()) {
+                ResolvableType it = ResolvableType.forClass(iface).as(CustomRepository.class);
+                Class<?> resolved3 = it.getGeneric(0).resolve();
+                if (resolved3 != null) return resolved3;
+            }
+
+            // 4) 使用泛型解析器兜底
+            Class<?> resolved4 = GenericTypeResolver.resolveTypeArgument(repository.getClass(), CustomRepository.class);
+            if (resolved4 != null) return resolved4;
+        } catch (Exception e) {
+            logger.warn("解析Repository实体类型失败: {}", e.getMessage());
+        }
+        return null;
     }
 
     /**

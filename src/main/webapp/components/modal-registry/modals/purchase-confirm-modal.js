@@ -5,8 +5,12 @@
 
 
 // 确认提交采购信息弹窗配置
-const purchaseConfirmModalConfig = {
+export const ModalConfig = {
     title: '确认提交采购信息',
+    buttons: [
+        { key: 'cancel', text: '取消', className: 'btn btn-cancel', action: 'close' },
+        { key: 'submit', text: '确认采购', className: 'btn btn-submit', action: 'submit' }
+    ],
     config: [
         {
             field: 'dingdan',
@@ -177,7 +181,7 @@ const purchaseConfirmModalConfig = {
     }
     
 
-// 注册弹窗配置
-registerModal('purchase-confirm-modal', purchaseConfirmModalConfig);
 
-export default purchaseConfirmModalConfig;
+
+// 导出modal-registry需要的配置对象
+export default ModalConfig;

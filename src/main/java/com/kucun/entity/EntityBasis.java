@@ -2,20 +2,19 @@ package com.kucun.entity;
 
 import java.util.Date;
 import java.util.Objects;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.MappedSuperclass;
-import jakarta.persistence.PostPersist;
-import jakarta.persistence.PostRemove;
-import jakarta.persistence.PostUpdate;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreRemove;
-import jakarta.persistence.PreUpdate;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
+import javax.persistence.Column;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.MappedSuperclass;
+import javax.persistence.PostPersist;
+import javax.persistence.PostRemove;
+import javax.persistence.PostUpdate;
+import javax.persistence.PrePersist;
+import javax.persistence.PreRemove;
+import javax.persistence.PreUpdate;
+import javax.persistence.Temporal;
+import javax.persistence.TemporalType;
 
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.Where;
@@ -204,19 +203,18 @@ public abstract class EntityBasis implements EntityBasisId {
     private void publishChangeEvent(Operation operation) {
         try {
             // 使用SpringContextHolder获取ApplicationContext并发布事件
-            System.out.println("发布实体变更事件: " + operation + "，实体类型: " + this.getClass().getSimpleName());
+
             
             // 检查SpringContextHolder是否已初始化
             if (SpringContextHolder.isInitialized()) {
                 EntityChangeEvent event = new EntityChangeEvent(this, operation);
                 SpringContextHolder.publishEvent(event);
-                System.out.println("实体变更事件发布成功: " + operation + " on " + this.getClass().getSimpleName());
+
             } else {
-                System.err.println("SpringContextHolder未初始化，无法发布实体变更事件: " + operation);
+
             }
         } catch (Exception e) {
-            System.err.println("发布实体变更事件失败: " + e.getMessage());
-            e.printStackTrace();
+
         }
     }
    
